@@ -1,2 +1,2 @@
 # Nusa
-NUSA Is a Independent Messenger
+nusa independent Android messaging platform built for modern, real-time communication
