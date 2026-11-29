@@ -18,7 +18,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U nusa"
+          --health-cmd "pg_isready -U nusa -d nusa_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -30,7 +30,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm install
       - run: npm run db:generate -w @nusa/server
       - run: npm run typecheck -w @nusa/shared
@@ -53,7 +52,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm install
       - run: npx expo install --check
         working-directory: apps/mobile
