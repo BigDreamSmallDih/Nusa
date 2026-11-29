@@ -1,0 +1,166 @@
+// Shared contract between the NUSA server and the NUSA mobile app.
+// Keep this file free of runtime dependencies: it is bundled by both Metro and tsup.
+
+export const APP_NAME = 'NUSA';
+export const APP_TAGLINE = 'Connect Beyond Boundaries.';
+
+// ---- limits -----------------------------------------------------------------
+
+export const USERNAME_REGEX = /^[a-z][a-z0-9_]{2,23}$/;
+export const DISPLAY_NAME_MAX = 60;
+export const GROUP_TITLE_MAX = 80;
+export const MAX_MESSAGE_LENGTH = 4000;
+export const MAX_ATTACHMENTS_PER_MESSAGE = 10;
+export const MAX_GROUP_MEMBERS = 256;
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const MAX_AVATAR_BYTES = 3 * 1024 * 1024;
+export const PAGE_SIZE_DEFAULT = 30;
+export const PAGE_SIZE_MAX = 100;
+
+export const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
+export const ALLOWED_DOCUMENT_MIME = [
+  'application/pdf',
+  'text/plain',
+  'text/csv',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+] as const;
+export const ALLOWED_UPLOAD_MIME: readonly string[] = [...ALLOWED_IMAGE_MIME, ...ALLOWED_DOCUMENT_MIME];
+
+export function isImageMime(mime: string): boolean {
+  return (ALLOWED_IMAGE_MIME as readonly string[]).includes(mime);
+}
+
+// ---- DTOs -------------------------------------------------------------------
+
+export type ConversationType = 'DIRECT' | 'GROUP';
+export type MemberRole = 'OWNER' | 'ADMIN' | 'MEMBER';
+/** Delivery status as seen by the sender. */
+export type MessageStatus = 'sent' | 'delivered' | 'read';
+
+export interface UserDTO {
+  id: string;
+  username: string | null;
+  displayName: string;
+  /** Relative API path; requires the Authorization header. */
+  avatarUrl: string | null;
+}
+
+export interface MeDTO extends UserDTO {
+  email: string;
+  needsProfile: boolean;
+  settings: UserSettings;
+}
+
+export interface UserSettings {
+  notifyMessages: boolean;
+  notifyPreview: boolean;
+  showReadReceipts: boolean;
+}
+
+export interface AttachmentDTO {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  /** Relative API path; requires the Authorization header. */
+  url: string;
+  isImage: boolean;
+}
+
+export interface MessageDTO {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  body: string | null;
+  clientId: string | null;
+  createdAt: string;
+  attachments: AttachmentDTO[];
+  status: MessageStatus;
+}
+
+export interface MemberDTO {
+  user: UserDTO;
+  role: MemberRole;
+}
+
+export interface ConversationDTO {
+  id: string;
+  type: ConversationType;
+  /** Group title. Always null for DIRECT conversations (use the other member). */
+  title: string | null;
+  members: MemberDTO[];
+  myRole: MemberRole;
+  lastMessage: MessageDTO | null;
+  unreadCount: number;
+  createdAt: string;
+  lastMessageAt: string | null;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface AuthResponse {
+  user: MeDTO;
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface ApiErrorBody {
+  error: { code: string; message: string; details?: unknown };
+}
+
+// ---- realtime ---------------------------------------------------------------
+
+export const SocketEvents = {
+  // client -> server
+  SendMessage: 'message:send',
+  MarkRead: 'conversation:read',
+  Typing: 'typing',
+  // server -> client
+  NewMessage: 'message:new',
+  ReceiptUpdate: 'receipt:update',
+  ConversationUpdated: 'conversation:updated',
+  ConversationRemoved: 'conversation:removed',
+  TypingUpdate: 'typing:update',
+} as const;
+
+export interface SendMessagePayload {
+  conversationId: string;
+  body?: string | null;
+  clientId?: string;
+  attachmentIds?: string[];
+}
+
+export type SocketAck<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
+
+export interface ReceiptUpdatePayload {
+  conversationId: string;
+  userId: string;
+  deliveredAt?: string;
+  readAt?: string;
+}
+
+export interface TypingPayload {
+  conversationId: string;
+}
+
+export interface TypingUpdatePayload {
+  conversationId: string;
+  userId: string;
+}
+
+export interface ConversationEventPayload {
+  conversationId: string;
+}

@@ -1,0 +1,153 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
+import { useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ALLOWED_UPLOAD_MIME, MAX_ATTACHMENTS_PER_MESSAGE, MAX_MESSAGE_LENGTH, MAX_UPLOAD_BYTES, type AttachmentDTO } from '@nusa/shared';
+import { ApiError } from '../services/api';
+import { uploadFile, type LocalFile } from '../services/upload';
+import { radius, spacing, useTheme } from '../theme';
+import { formatBytes } from '../utils/format';
+import { AppText } from './ui';
+
+interface Pending {
+  key: string;
+  name: string;
+  progress: number;
+  attachment?: AttachmentDTO;
+  error?: string;
+}
+
+export function Composer({
+  onSend,
+  onTyping,
+}: {
+  onSend: (body: string, attachments: AttachmentDTO[]) => void;
+  onTyping?: () => void;
+}) {
+  const { colors } = useTheme();
+  const [text, setText] = useState('');
+  const [pending, setPending] = useState<Pending[]>([]);
+  const lastTyping = useRef(0);
+
+  const uploading = pending.some((p) => !p.attachment && !p.error);
+  const ready = pending.filter((p) => p.attachment).map((p) => p.attachment!);
+  const canSend = !uploading && (text.trim().length > 0 || ready.length > 0);
+
+  const upload = async (file: LocalFile, size?: number) => {
+    // Validate before spending bandwidth; the server enforces the same rules.
+    if (size && size > MAX_UPLOAD_BYTES) {
+      Alert.alert('File too large', `Files can be up to ${formatBytes(MAX_UPLOAD_BYTES)}.`);
+      return;
+    }
+    if (!ALLOWED_UPLOAD_MIME.includes(file.mimeType)) {
+      Alert.alert('Unsupported file', 'Send images, PDF, text, CSV, or Office documents.');
+      return;
+    }
+    if (pending.length >= MAX_ATTACHMENTS_PER_MESSAGE) {
+      Alert.alert('Too many attachments', `You can attach up to ${MAX_ATTACHMENTS_PER_MESSAGE} files per message.`);
+      return;
+    }
+    const key = `${Date.now()}-${Math.random()}`;
+    setPending((p) => [...p, { key, name: file.name, progress: 0 }]);
+    try {
+      const attachment = await uploadFile<AttachmentDTO>('/media', file, (progress) =>
+        setPending((p) => p.map((x) => (x.key === key ? { ...x, progress } : x))),
+      );
+      setPending((p) => p.map((x) => (x.key === key ? { ...x, progress: 1, attachment } : x)));
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : 'Upload failed';
+      setPending((p) => p.map((x) => (x.key === key ? { ...x, error: message } : x)));
+    }
+  };
+
+  const pickImage = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (result.canceled || !result.assets[0]) return;
+    const a = result.assets[0];
+    await upload({ uri: a.uri, name: a.fileName ?? 'photo.jpg', mimeType: a.mimeType ?? 'image/jpeg' }, a.fileSize);
+  };
+
+  const pickDocument = async () => {
+    const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+    if (result.canceled || !result.assets[0]) return;
+    const a = result.assets[0];
+    await upload({ uri: a.uri, name: a.name, mimeType: a.mimeType ?? 'application/octet-stream' }, a.size);
+  };
+
+  const attach = () =>
+    Alert.alert('Attach', undefined, [
+      { text: 'Photo', onPress: () => void pickImage() },
+      { text: 'Document', onPress: () => void pickDocument() },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+
+  const handleChange = (value: string) => {
+    setText(value);
+    const now = Date.now();
+    if (onTyping && value.length > 0 && now - lastTyping.current > 2500) {
+      lastTyping.current = now;
+      onTyping();
+    }
+  };
+
+  const send = () => {
+    if (!canSend) return;
+    onSend(text, ready);
+    setText('');
+    setPending([]);
+  };
+
+  return (
+    <View style={[styles.container, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+      {pending.length > 0 ? (
+        <View style={styles.pendingRow}>
+          {pending.map((p) => (
+            <View key={p.key} style={[styles.chip, { backgroundColor: colors.surface, borderColor: p.error ? colors.danger : colors.border }]}>
+              <Ionicons name={p.error ? 'alert-circle' : p.attachment ? 'checkmark-circle' : 'cloud-upload-outline'} size={16} color={p.error ? colors.danger : p.attachment ? colors.success : colors.textMuted} />
+              <AppText variant="caption" numberOfLines={1} style={{ maxWidth: 120, marginLeft: 4 }}>
+                {p.error ? p.error : p.attachment ? p.name : `${p.name} ${Math.round(p.progress * 100)}%`}
+              </AppText>
+              <Pressable hitSlop={8} onPress={() => setPending((all) => all.filter((x) => x.key !== p.key))} accessibilityLabel={`Remove ${p.name}`}>
+                <Ionicons name="close" size={16} color={colors.textMuted} style={{ marginLeft: 6 }} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <View style={styles.row}>
+        <Pressable onPress={attach} hitSlop={8} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Attach a file">
+          <Ionicons name="attach" size={26} color={colors.textMuted} />
+        </Pressable>
+        <TextInput
+          value={text}
+          onChangeText={handleChange}
+          placeholder="Message"
+          placeholderTextColor={colors.textMuted}
+          multiline
+          maxLength={MAX_MESSAGE_LENGTH}
+          style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]}
+        />
+        <Pressable
+          onPress={send}
+          disabled={!canSend}
+          style={[styles.send, { backgroundColor: canSend ? colors.primary : colors.border }]}
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+        >
+          <Ionicons name="arrow-up" size={22} color="#FFFFFF" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'flex-end' },
+  iconButton: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, maxHeight: 120, minHeight: 44, borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: spacing.md, paddingTop: 11, paddingBottom: 11, fontSize: 16 },
+  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.sm },
+  pendingRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.xs, paddingBottom: spacing.sm, gap: spacing.xs },
+  chip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+});

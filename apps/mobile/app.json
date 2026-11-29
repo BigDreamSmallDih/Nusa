@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "NUSA",
+    "slug": "nusa",
+    "scheme": "nusa",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1F3A"
+    },
+    "android": {
+      "package": "com.nusa.messenger",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B1F3A"
+      },
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "color": "#2F6BFF"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "NUSA needs access to your photos to send images and set your profile picture."
+        }
+      ]
+    ]
+  }
+}
