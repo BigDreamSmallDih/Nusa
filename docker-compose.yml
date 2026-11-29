@@ -1,0 +1,14 @@
+# Local development database only. Do not use these credentials in production.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nusa
+      POSTGRES_PASSWORD: nusa_dev_only
+      POSTGRES_DB: nusa
+    ports:
+      - "5432:5432"
+    volumes:
+      - nusa_pg:/var/lib/postgresql/data
+volumes:
+  nusa_pg:
