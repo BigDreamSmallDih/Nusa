@@ -1,0 +1,38 @@
+# Fly.io configuration. Deploy from the repository root:  fly deploy
+app = "nusa"
+primary_region = "iad"
+
+[build]
+  dockerfile = "apps/server/Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "4000"
+  # Fly terminates TLS in front of the app: one proxy hop.
+  TRUST_PROXY = "1"
+  STORAGE_DIR = "/data/uploads"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  # Keep one machine always running: WebSocket connections and in-memory presence need it.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "30s"
+
+# Persistent disk for uploaded files. Create once:  fly volumes create nusa_data --size 1 --region iad
+[mounts]
+  source = "nusa_data"
+  destination = "/data"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
