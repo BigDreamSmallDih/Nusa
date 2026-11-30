@@ -14,7 +14,9 @@ async function main() {
   if (config.allowDevLogin) logger.warn('ALLOW_DEV_LOGIN is enabled: Google verification can be bypassed (development only)');
   if (config.googleClientIds.length === 0) logger.warn('GOOGLE_CLIENT_IDS is empty: Google sign-in will be rejected');
 
-  server.listen(config.PORT, () => logger.info({ port: config.PORT }, 'NUSA server listening'));
+  server.listen(config.PORT, '0.0.0.0', () => {
+  logger.info({ port: config.PORT, host: '0.0.0.0' }, 'NUSA server listening');
+});
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'shutting down');
