@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "NUSA",
@@ -37,6 +38,11 @@
           "photosPermission": "NUSA needs access to your photos to send images and set your profile picture."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b1847dba-0009-42e1-9759-945921e9e320"
+      }
+    }
   }
 }
