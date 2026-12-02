@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 # Manual only: nothing runs until you press "Run workflow" in the Actions tab.
@@ -5,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "local = build on the GitHub runner and attach the APK (uses no EAS cloud build quota); cloud = queue the build on EAS servers"
+        description: "local = build on the GitHub runner; cloud = build on EAS servers"
         type: choice
         options: [local, cloud]
         default: local
@@ -20,40 +21,56 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      # Repository secret: create at https://expo.dev/settings/access-tokens
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      # Repository variables (Settings > Secrets and variables > Actions > Variables).
-      # EXPO_PUBLIC_* values are public identifiers that end up in the app bundle; do not put secrets here.
       EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
       EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - name: Check required configuration
         run: |
-          test -n "$EXPO_TOKEN" || { echo "::error::Missing repository secret EXPO_TOKEN"; exit 1; }
-          test -n "$EXPO_PUBLIC_API_URL" || { echo "::error::Missing repository variable EXPO_PUBLIC_API_URL"; exit 1; }
-      - run: npm install
-      - name: Link EAS project (no-op if already linked)
+          test -n "$EXPO_TOKEN" || { echo "::error::Missing EXPO_TOKEN"; exit 1; }
+          test -n "$EXPO_PUBLIC_API_URL" || { echo "::error::Missing EXPO_PUBLIC_API_URL"; exit 1; }
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Check Expo dependency compatibility
+        working-directory: apps/mobile
+        run: npx --yes expo install --check
+
+      - name: Diagnose Android autolinking
+        working-directory: apps/mobile
+        run: |
+          npx --yes expo-modules-autolinking resolve --platform android
+
+      - name: Link EAS project
         working-directory: apps/mobile
         run: npx --yes eas-cli@latest init --non-interactive --force || true
+
       - name: Build APK on the runner
         if: inputs.mode == 'local'
         working-directory: apps/mobile
         run: npx --yes eas-cli@latest build --platform android --profile ${{ inputs.profile }} --local --non-interactive --output "$GITHUB_WORKSPACE/nusa-${{ inputs.profile }}.apk"
+
       - name: Upload APK
         if: inputs.mode == 'local'
         uses: actions/upload-artifact@v4
         with:
           name: nusa-${{ inputs.profile }}-apk
           path: nusa-${{ inputs.profile }}.apk
+
       - name: Queue build on EAS cloud
         if: inputs.mode == 'cloud'
         working-directory: apps/mobile
