@@ -55,7 +55,7 @@ jobs:
 
       - name: Wait for /health from the container's private IP (like Fly's proxy)
         run: |
-          IP=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' nusa)
+          IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' nusa)
           echo "container ip: $IP"
           start=$(date +%s)
           for i in $(seq 1 60); do
@@ -72,7 +72,7 @@ jobs:
       - name: Restart (second start = "No pending migrations") and re-check
         run: |
           docker restart nusa
-          IP=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' nusa)
+          IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' nusa)
           for i in $(seq 1 60); do
             curl -fsS --max-time 3 "http://$IP:4000/health" && { echo; echo "HEALTHY after restart"; exit 0; }
             sleep 2
