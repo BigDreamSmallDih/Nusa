@@ -1,0 +1,88 @@
+name: Docker startup smoke test
+
+# Builds the production image and starts it the way Fly.io does (production env, 512 MB, port 4000),
+# then checks /health from outside the container's own network namespace.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['apps/server/**', 'packages/shared/**', 'fly.toml', '.github/workflows/docker-smoke.yml']
+  push:
+    branches: ['fix/**']
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nusa
+          POSTGRES_PASSWORD: nusa_ci_only
+          POSTGRES_DB: nusa_smoke
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U nusa -d nusa_smoke"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_URL: postgresql://nusa:nusa_ci_only@host.docker.internal:5432/nusa_smoke
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build production image
+        run: docker build -f apps/server/Dockerfile -t nusa-server .
+
+      - name: How does the image resolve the Prisma CLI?
+        run: |
+          docker run --rm --entrypoint sh nusa-server -c '
+            cd /repo/apps/server
+            echo "node: $(node -v)"
+            echo "--- npx --no-install prisma --version (must work offline, otherwise npx downloads Prisma at every start) ---"
+            npx --no-install prisma --version || echo "RESULT: prisma CLI NOT resolvable locally"
+            echo "--- files ---"; ls /repo/apps/server /repo/apps/server/dist | head -20
+          '
+
+      - name: Start container like Fly (production, 512 MB)
+        run: |
+          docker run -d --name nusa --memory 512m --memory-swap 512m \
+            --add-host=host.docker.internal:host-gateway \
+            -e NODE_ENV=production -e PORT=4000 -e TRUST_PROXY=1 -e STORAGE_DIR=/data/uploads \
+            -e DATABASE_URL="$DB_URL" \
+            -e JWT_ACCESS_SECRET=ci-only-secret-ci-only-secret-0123456789abcdef \
+            -e GOOGLE_CLIENT_IDS=ci-placeholder.apps.googleusercontent.com \
+            nusa-server
+          echo "started at $(date +%s)" > start.txt
+
+      - name: Wait for /health from the container's private IP (like Fly's proxy)
+        run: |
+          IP=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' nusa)
+          echo "container ip: $IP"
+          start=$(date +%s)
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 3 "http://$IP:4000/health"; then
+              echo; echo "HEALTHY after $(( $(date +%s) - start ))s"; exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' nusa)" != "true" ]; then
+              echo "container is not running anymore"; exit 1
+            fi
+            sleep 2
+          done
+          echo "NOT healthy after 120s"; exit 1
+
+      - name: Restart (second start = "No pending migrations") and re-check
+        run: |
+          docker restart nusa
+          IP=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' nusa)
+          for i in $(seq 1 60); do
+            curl -fsS --max-time 3 "http://$IP:4000/health" && { echo; echo "HEALTHY after restart"; exit 0; }
+            sleep 2
+          done
+          echo "NOT healthy after restart"; exit 1
+
+      - name: Container state, memory and logs
+        if: always()
+        run: |
+          echo "--- state (OOMKilled / ExitCode / RestartCount) ---"
+          docker inspect -f 'OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}} Restarts={{.RestartCount}} Running={{.State.Running}}' nusa || true
+          echo "--- memory ---"; docker stats --no-stream --format 'mem={{.MemUsage}} ({{.MemPerc}})' nusa || true
+          echo "--- logs ---"; docker logs nusa 2>&1 | tail -80 || true
