@@ -1,0 +1,25 @@
+# One-off helper: regenerates package-lock.json on a Linux runner and commits it to this helper branch.
+name: Generate lockfile
+
+on:
+  push:
+    branches: [chore/lockfile]
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "Regenerate package-lock.json"
+          git push
