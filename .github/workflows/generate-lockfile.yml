@@ -3,7 +3,7 @@ name: Generate lockfile
 
 on:
   push:
-    branches: [chore/lockfile]
+    branches: [chore/lockfile-2]
 
 permissions:
   contents: write
