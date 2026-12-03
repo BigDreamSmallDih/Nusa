@@ -1,15 +1,18 @@
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { APP_TAGLINE } from '@nusa/shared';
+import { Glass } from '../../src/components/glass';
 import { AppText, Button, Screen, TextField } from '../../src/components/ui';
 import { DEV_LOGIN_ENABLED, GOOGLE_ANDROID_CLIENT_ID, GOOGLE_CONFIGURED, GOOGLE_WEB_CLIENT_ID } from '../../src/config';
 import { useAuth } from '../../src/features/auth/AuthContext';
 import { ApiError } from '../../src/services/api';
-import { spacing, useTheme } from '../../src/theme';
+import { radius, spacing, useTheme } from '../../src/theme';
 
 WebBrowser.maybeCompleteAuthSession();
+
+const LOGO = require('../../assets/logo.png');
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.status === 401 ? 'Google sign-in was rejected. Please try again.' : err.message;
@@ -22,6 +25,16 @@ function GoogleSignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { colors } = useTheme();
+
+  // Android: start the Custom Tabs service ahead of the tap so the Google sheet opens noticeably faster.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    WebBrowser.warmUpAsync().catch(() => undefined);
+    return () => {
+      WebBrowser.coolDownAsync().catch(() => undefined);
+    };
+  }, []);
+
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     clientId: GOOGLE_WEB_CLIENT_ID,
     androidClientId: GOOGLE_ANDROID_CLIENT_ID,
@@ -89,37 +102,54 @@ function DevLogin() {
   );
 }
 
+/** Logo and tagline. Static, so it is memoised and never re-renders while the user types or signs in. */
+const Hero = memo(function Hero() {
+  return (
+    <View style={{ alignItems: 'center', marginBottom: spacing.xxl * 1.5 }}>
+      <Image source={LOGO} style={{ width: 240, height: 80 }} resizeMode="contain" accessibilityLabel="NUSA" />
+      <AppText muted style={{ marginTop: spacing.md, letterSpacing: 0.4 }}>
+        {APP_TAGLINE}
+      </AppText>
+    </View>
+  );
+});
+
+/** Short fade + rise on the native thread; nothing on the JS thread is animated. */
+function useEntrance() {
+  const progress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(progress, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [progress]);
+  return {
+    opacity: progress,
+    transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
+  };
+}
+
 export default function LoginScreen() {
-  const { colors } = useTheme();
+  const entrance = useEntrance();
   return (
     <Screen edges={['top', 'bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.xl }} keyboardShouldPersistTaps="handled">
-          <View style={{ alignItems: 'center', marginBottom: spacing.xxl * 1.5 }}>
-            <View style={{ width: 72, height: 72, borderRadius: 20, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
-              <AppText style={{ color: '#FFFFFF', fontSize: 36, fontWeight: '700' }}>N</AppText>
-            </View>
-            <AppText variant="title" style={{ marginTop: spacing.lg, letterSpacing: 4 }}>
-              NUSA
-            </AppText>
-            <AppText muted style={{ marginTop: spacing.xs }}>
-              {APP_TAGLINE}
-            </AppText>
-          </View>
+          <Animated.View style={entrance}>
+            <Hero />
+            <Glass rounded={radius.xl} style={{ padding: spacing.xl }}>
+              {GOOGLE_CONFIGURED ? (
+                <GoogleSignIn />
+              ) : (
+                <AppText muted style={{ textAlign: 'center' }}>
+                  Google sign-in is not configured in this build. Set EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID and EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID.
+                </AppText>
+              )}
+            </Glass>
 
-          {GOOGLE_CONFIGURED ? (
-            <GoogleSignIn />
-          ) : (
-            <AppText muted style={{ textAlign: 'center' }}>
-              Google sign-in is not configured in this build. Set EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID and EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID.
+            <AppText variant="caption" muted style={{ textAlign: 'center', marginTop: spacing.xl }}>
+              By continuing you agree to use NUSA responsibly. Messages are protected in transit with TLS; they are not end-to-end encrypted.
             </AppText>
-          )}
 
-          <AppText variant="caption" muted style={{ textAlign: 'center', marginTop: spacing.xl }}>
-            By continuing you agree to use NUSA responsibly. Messages are protected in transit with TLS; they are not end-to-end encrypted.
-          </AppText>
-
-          {DEV_LOGIN_ENABLED ? <DevLogin /> : null}
+            {DEV_LOGIN_ENABLED ? <DevLogin /> : null}
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

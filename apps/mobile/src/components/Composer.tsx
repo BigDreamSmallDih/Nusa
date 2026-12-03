@@ -8,6 +8,8 @@ import { ApiError } from '../services/api';
 import { uploadFile, type LocalFile } from '../services/upload';
 import { radius, spacing, useTheme } from '../theme';
 import { formatBytes } from '../utils/format';
+import { impact } from '../utils/haptics';
+import { Glass } from './glass';
 import { AppText } from './ui';
 
 interface Pending {
@@ -18,12 +20,23 @@ interface Pending {
   error?: string;
 }
 
+export interface ReplyDraft {
+  id: string;
+  author: string;
+  text: string;
+}
+
 export function Composer({
   onSend,
   onTyping,
+  reply,
+  onCancelReply,
 }: {
   onSend: (body: string, attachments: AttachmentDTO[]) => void;
   onTyping?: () => void;
+  /** Message being replied to; shown as a quote bar above the input. */
+  reply?: ReplyDraft | null;
+  onCancelReply?: () => void;
 }) {
   const { colors } = useTheme();
   const [text, setText] = useState('');
@@ -93,13 +106,29 @@ export function Composer({
 
   const send = () => {
     if (!canSend) return;
+    impact();
     onSend(text, ready);
     setText('');
     setPending([]);
   };
 
   return (
-    <View style={[styles.container, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+    <Glass blur strong rounded={radius.xl} style={styles.container}>
+      {reply ? (
+        <View style={[styles.replyBar, { backgroundColor: colors.surface, borderLeftColor: colors.accent }]}>
+          <View style={{ flex: 1 }}>
+            <AppText variant="caption" numberOfLines={1} style={{ color: colors.accent, fontWeight: '700' }}>
+              Replying to {reply.author}
+            </AppText>
+            <AppText variant="caption" muted numberOfLines={1}>
+              {reply.text}
+            </AppText>
+          </View>
+          <Pressable onPress={onCancelReply} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cancel reply">
+            <Ionicons name="close" size={20} color={colors.textMuted} />
+          </Pressable>
+        </View>
+      ) : null}
       {pending.length > 0 ? (
         <View style={styles.pendingRow}>
           {pending.map((p) => (
@@ -131,23 +160,24 @@ export function Composer({
         <Pressable
           onPress={send}
           disabled={!canSend}
-          style={[styles.send, { backgroundColor: canSend ? colors.primary : colors.border }]}
+          style={[styles.send, { backgroundColor: canSend ? colors.primary : colors.surface, borderColor: canSend ? colors.rim : colors.border }]}
           accessibilityRole="button"
           accessibilityLabel="Send message"
         >
           <Ionicons name="arrow-up" size={22} color="#FFFFFF" />
         </Pressable>
       </View>
-    </View>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  container: { marginHorizontal: spacing.sm, marginBottom: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  replyBar: { flexDirection: 'row', alignItems: 'center', borderLeftWidth: 3, borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 6, marginBottom: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'flex-end' },
   iconButton: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, maxHeight: 120, minHeight: 44, borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: spacing.md, paddingTop: 11, paddingBottom: 11, fontSize: 16 },
-  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.sm },
+  send: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.sm },
   pendingRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.xs, paddingBottom: spacing.sm, gap: spacing.xs },
   chip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
 });

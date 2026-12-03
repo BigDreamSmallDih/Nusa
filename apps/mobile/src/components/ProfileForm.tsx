@@ -64,7 +64,7 @@ export function ProfileForm({ submitLabel, onDone }: { submitLabel: string; onDo
     <View>
       <Pressable onPress={pickAvatar} disabled={uploading} style={{ alignSelf: 'center', marginBottom: spacing.xl }} accessibilityRole="button" accessibilityLabel="Change profile picture">
         <Avatar name={displayName || 'You'} url={user?.avatarUrl} size={96} />
-        <AppText variant="label" style={{ color: colors.primary, textAlign: 'center', marginTop: spacing.sm }}>
+        <AppText variant="label" style={{ color: colors.accent, textAlign: 'center', marginTop: spacing.sm }}>
           {uploading ? 'Uploading…' : 'Change picture'}
         </AppText>
       </Pressable>

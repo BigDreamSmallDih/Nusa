@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConversationDTO } from '@nusa/shared';
-import { conversationTitle, formatBytes, formatListTime, initials, makeClientId, messagePreview } from './format';
+import { conversationTitle, dayLabel, formatBytes, formatListTime, initials, isDifferentDay, makeClientId, messagePreview, replyText } from './format';
 
 describe('initials', () => {
   it('uses first and last word', () => {
@@ -65,5 +65,27 @@ describe('makeClientId', () => {
     const a = makeClientId();
     expect(a).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
     expect(makeClientId()).not.toBe(a);
+  });
+});
+
+describe('dayLabel / isDifferentDay', () => {
+  const now = new Date(2026, 11, 3, 12, 0, 0);
+  it('labels today, yesterday and older days', () => {
+    expect(dayLabel(new Date(2026, 11, 3, 1, 0).toISOString(), now)).toBe('Today');
+    expect(dayLabel(new Date(2026, 11, 2, 23, 59).toISOString(), now)).toBe('Yesterday');
+    expect(dayLabel(new Date(2026, 10, 3, 9, 0).toISOString(), now)).toBe('3 Nov 2026');
+  });
+  it('compares local calendar days', () => {
+    expect(isDifferentDay(new Date(2026, 11, 3, 0, 1).toISOString(), new Date(2026, 11, 3, 23, 59).toISOString())).toBe(false);
+    expect(isDifferentDay(new Date(2026, 11, 3, 0, 1).toISOString(), new Date(2026, 11, 2, 23, 59).toISOString())).toBe(true);
+  });
+});
+
+describe('replyText', () => {
+  it('prefers text, then attachment info', () => {
+    expect(replyText({ body: ' hai ', attachmentName: null, attachmentIsImage: false })).toBe('hai');
+    expect(replyText({ body: null, attachmentName: 'a.png', attachmentIsImage: true })).toBe('Photo');
+    expect(replyText({ body: null, attachmentName: 'laporan.pdf', attachmentIsImage: false })).toBe('laporan.pdf');
+    expect(replyText({ body: null, attachmentName: null, attachmentIsImage: false })).toBe('Message');
   });
 });

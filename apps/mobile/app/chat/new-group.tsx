@@ -53,7 +53,7 @@ export default function NewGroupScreen() {
         keyExtractor={(u) => u.id}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
-          <UserRow user={item} onPress={() => toggle(item)} right={<Ionicons name={isSelected(item) ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={isSelected(item) ? colors.primary : colors.textMuted} />} />
+          <UserRow user={item} onPress={() => toggle(item)} right={<Ionicons name={isSelected(item) ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={isSelected(item) ? colors.accent : colors.textMuted} />} />
         )}
         ListHeaderComponent={
           selected.length > 0 ? (

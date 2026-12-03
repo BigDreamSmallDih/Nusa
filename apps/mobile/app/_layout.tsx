@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GlassBackground } from '../src/components/glass';
 import { AppText, Button } from '../src/components/ui';
 import { AuthProvider, useAuth } from '../src/features/auth/AuthContext';
 import { RealtimeProvider } from '../src/features/chats/RealtimeProvider';
@@ -30,15 +31,15 @@ function Gate() {
 
   if (status === 'loading') {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator color={colors.primary} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.accent} />
       </View>
     );
   }
   if (status === 'error') {
     void SplashScreen.hideAsync();
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}>
         <AppText variant="heading">Can’t reach NUSA</AppText>
         <AppText muted style={{ textAlign: 'center', marginVertical: spacing.md }}>
           Check your connection and try again.
@@ -53,10 +54,12 @@ function Gate() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.background },
+          headerStyle: { backgroundColor: 'transparent' },
           headerTintColor: colors.text,
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.background },
+          headerTitleStyle: { color: colors.text },
+          contentStyle: { backgroundColor: 'transparent' },
+          animation: 'fade_from_bottom',
         }}
       >
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -83,6 +86,7 @@ export default function RootLayout() {
         <ThemeProvider>
           <AuthProvider>
             <RealtimeProvider>
+              <GlassBackground />
               <Gate />
             </RealtimeProvider>
           </AuthProvider>

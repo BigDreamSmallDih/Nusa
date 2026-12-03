@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { font, radius, spacing, useTheme } from '../theme';
+import { tap } from '../utils/haptics';
 
 type TextVariant = keyof typeof font;
 
@@ -36,9 +37,9 @@ export function Screen({
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors } = useTheme();
+  // Transparent on purpose: the app-wide glass backdrop is drawn once in the root layout.
   return (
-    <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.background }, style]}>
+    <SafeAreaView edges={edges} style={[{ flex: 1 }, style]}>
       {children}
     </SafeAreaView>
   );
@@ -63,20 +64,23 @@ export function Button({
 }) {
   const { colors } = useTheme();
   const palette = {
-    primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-    secondary: { bg: 'transparent', fg: colors.text, border: colors.border },
-    danger: { bg: 'transparent', fg: colors.danger, border: colors.danger },
+    primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.rim },
+    secondary: { bg: colors.surface, fg: colors.text, border: colors.border },
+    danger: { bg: colors.surface, fg: colors.danger, border: colors.danger },
   }[variant];
   const inactive = disabled || loading;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive }}
-      onPress={onPress}
+      onPress={() => {
+        tap();
+        onPress();
+      }}
       disabled={inactive}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: palette.bg, borderColor: palette.border, opacity: inactive ? 0.5 : pressed ? 0.85 : 1 },
+        { backgroundColor: palette.bg, borderColor: palette.border, opacity: inactive ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         style,
       ]}
     >
@@ -100,6 +104,7 @@ export function TextField({
   ...props
 }: TextInputProps & { label?: string; error?: string | null; hint?: string; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ marginBottom: spacing.lg }}>
       {label ? (
@@ -112,9 +117,17 @@ export function TextField({
         autoCapitalize="none"
         autoCorrect={false}
         {...props}
+        onFocus={(e) => {
+          setFocused(true);
+          props.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          props.onBlur?.(e);
+        }}
         style={[
           styles.input,
-          { color: colors.text, backgroundColor: colors.surface, borderColor: error ? colors.danger : colors.border },
+          { color: colors.text, backgroundColor: colors.surface, borderColor: error ? colors.danger : focused ? colors.accent : colors.border },
           style,
         ]}
       />
@@ -135,7 +148,9 @@ export function EmptyState({ icon, title, message }: { icon: ComponentProps<type
   const { colors } = useTheme();
   return (
     <View style={styles.empty}>
-      <Ionicons name={icon} size={40} color={colors.textMuted} />
+      <View style={[styles.emptyIcon, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Ionicons name={icon} size={34} color={colors.accent} />
+      </View>
       <AppText variant="heading" style={{ marginTop: spacing.md, textAlign: 'center' }}>
         {title}
       </AppText>
@@ -179,4 +194,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xxl },
+  emptyIcon: { width: 76, height: 76, borderRadius: 38, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

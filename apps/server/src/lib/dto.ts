@@ -1,10 +1,12 @@
-import type { Attachment, Message, User } from '@prisma/client';
+import type { Attachment, Message, Prisma, User } from '@prisma/client';
 import {
   isImageMime,
+  REPLY_PREVIEW_LENGTH,
   type AttachmentDTO,
   type MeDTO,
   type MessageDTO,
   type MessageStatus,
+  type ReplyPreviewDTO,
   type UserDTO,
 } from '@nusa/shared';
 
@@ -80,10 +82,28 @@ export function computeStatus(
   return 'sent';
 }
 
-export function toMessageDTO(
-  m: Message & { attachments: Attachment[] },
-  members: MemberReceipt[],
-): MessageDTO {
+/** Relations loaded with every message so it can be turned into a DTO. */
+export const messageInclude = {
+  attachments: true,
+  replyTo: { select: { id: true, senderId: true, body: true, attachments: { select: { fileName: true, mimeType: true }, take: 1 } } },
+} satisfies Prisma.MessageInclude;
+
+export type MessageWithRelations = Prisma.MessageGetPayload<{ include: typeof messageInclude }>;
+
+function toReplyPreview(r: MessageWithRelations['replyTo']): ReplyPreviewDTO | null {
+  if (!r) return null;
+  const body = r.body ? (r.body.length > REPLY_PREVIEW_LENGTH ? `${r.body.slice(0, REPLY_PREVIEW_LENGTH)}…` : r.body) : null;
+  const first = r.attachments[0];
+  return {
+    id: r.id,
+    senderId: r.senderId,
+    body,
+    attachmentName: first?.fileName ?? null,
+    attachmentIsImage: first ? isImageMime(first.mimeType) : false,
+  };
+}
+
+export function toMessageDTO(m: MessageWithRelations, members: MemberReceipt[]): MessageDTO {
   return {
     id: m.id,
     conversationId: m.conversationId,
@@ -92,6 +112,7 @@ export function toMessageDTO(
     clientId: m.clientId,
     createdAt: m.createdAt.toISOString(),
     attachments: m.attachments.map(toAttachmentDTO),
+    replyTo: toReplyPreview(m.replyTo),
     status: computeStatus(m, members),
   };
 }

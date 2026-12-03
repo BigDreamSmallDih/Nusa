@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { MAX_GROUP_MEMBERS, SocketEvents, type ConversationDTO } from '@nusa/shared';
-import { toMessageDTO, toUserDTO, userPublicSelect, type MemberReceipt } from '../lib/dto';
+import { messageInclude, toMessageDTO, toUserDTO, userPublicSelect, type MemberReceipt } from '../lib/dto';
 import { directKey } from '../lib/direct-key';
 import { badRequest, forbidden, notFound } from '../lib/errors';
 import { prisma } from '../lib/prisma';
@@ -12,7 +12,7 @@ const conversationInclude = {
   messages: {
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 1,
-    include: { attachments: true },
+    include: messageInclude,
   },
 } satisfies Prisma.ConversationInclude;
 

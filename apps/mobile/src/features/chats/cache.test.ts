@@ -9,6 +9,7 @@ const msg = (id: string, over: Partial<LocalMessage> = {}): LocalMessage => ({
   clientId: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   attachments: [],
+  replyTo: null,
   status: 'sent',
   ...over,
 });

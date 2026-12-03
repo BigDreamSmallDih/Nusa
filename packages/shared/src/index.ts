@@ -9,6 +9,7 @@ export const APP_TAGLINE = 'Connect Beyond Boundaries.';
 export const USERNAME_REGEX = /^[a-z][a-z0-9_]{2,23}$/;
 export const DISPLAY_NAME_MAX = 60;
 export const GROUP_TITLE_MAX = 80;
+export const REPLY_PREVIEW_LENGTH = 140;
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 10;
 export const MAX_GROUP_MEMBERS = 256;
@@ -72,6 +73,17 @@ export interface AttachmentDTO {
   isImage: boolean;
 }
 
+/** Compact quote of the message being replied to. */
+export interface ReplyPreviewDTO {
+  id: string;
+  senderId: string;
+  /** First characters of the original text, or null when it only had attachments. */
+  body: string | null;
+  /** File name of the first attachment, when the original had any. */
+  attachmentName: string | null;
+  attachmentIsImage: boolean;
+}
+
 export interface MessageDTO {
   id: string;
   conversationId: string;
@@ -80,6 +92,8 @@ export interface MessageDTO {
   clientId: string | null;
   createdAt: string;
   attachments: AttachmentDTO[];
+  /** Null for ordinary messages, or when the original message no longer exists. */
+  replyTo: ReplyPreviewDTO | null;
   status: MessageStatus;
 }
 
@@ -141,6 +155,8 @@ export interface SendMessagePayload {
   body?: string | null;
   clientId?: string;
   attachmentIds?: string[];
+  /** Id of a message in the same conversation that this one replies to. */
+  replyToId?: string | null;
 }
 
 export type SocketAck<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };

@@ -53,3 +53,29 @@ export function messagePreview(message: Pick<MessageDTO, 'body' | 'attachments'>
 export function makeClientId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 6)}`;
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Label for the day separator in a conversation: Today, Yesterday, or "3 Nov 2026". */
+export function dayLabel(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso);
+  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** True when two timestamps fall on different local calendar days. */
+export function isDifferentDay(a: string, b: string): boolean {
+  const x = new Date(a);
+  const y = new Date(b);
+  return x.getFullYear() !== y.getFullYear() || x.getMonth() !== y.getMonth() || x.getDate() !== y.getDate();
+}
+
+/** One-line description of a quoted message (used by reply previews). */
+export function replyText(reply: { body: string | null; attachmentName: string | null; attachmentIsImage: boolean }): string {
+  if (reply.body?.trim()) return reply.body.trim();
+  if (reply.attachmentName) return reply.attachmentIsImage ? 'Photo' : reply.attachmentName;
+  return 'Message';
+}
