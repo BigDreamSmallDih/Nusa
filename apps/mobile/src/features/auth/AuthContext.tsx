@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AuthResponse, MeDTO } from '@nusa/shared';
+import { API_URL_MISSING } from '../../config';
 import { ApiError, api, setSessionLostHandler } from '../../services/api';
 import { registerForPush, unregisterPush } from '../../services/push';
 import { disconnectSocket } from '../../services/socket';
@@ -33,6 +34,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const boot = useCallback(async () => {
     setStatus('loading');
+    if (API_URL_MISSING) {
+      setStatus('error');
+      return;
+    }
     try {
       await tokenStore.loadTokens();
       if (!tokenStore.getRefreshToken()) {

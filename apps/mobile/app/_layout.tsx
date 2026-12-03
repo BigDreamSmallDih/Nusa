@@ -1,23 +1,49 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GlassBackground } from '../src/components/glass';
 import { AppText, Button } from '../src/components/ui';
+import { API_URL_MISSING } from '../src/config';
+import { installCrashLog, takeLastCrash } from '../src/services/crashLog';
 import { AuthProvider, useAuth } from '../src/features/auth/AuthContext';
 import { RealtimeProvider } from '../src/features/chats/RealtimeProvider';
 import { ThemeProvider, spacing, useTheme } from '../src/theme';
 
 void SplashScreen.preventAutoHideAsync();
+installCrashLog();
+
+/** Rendered by expo-router when a screen throws, instead of closing the app. Providers are gone here, so no theme. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: '#00047D', padding: 24, justifyContent: 'center' }}>
+      <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', marginBottom: 8 }}>NUSA hit a problem</Text>
+      <ScrollView style={{ maxHeight: 260, marginBottom: 16 }}>
+        <Text selectable style={{ color: 'rgba(255,255,255,0.8)' }}>
+          {error.message}
+        </Text>
+      </ScrollView>
+      <Text onPress={() => void retry()} style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600', padding: 12, textAlign: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', borderRadius: 14 }}>
+        Try again
+      </Text>
+    </View>
+  );
+}
 
 function Gate() {
   const { status, retry } = useAuth();
   const { colors, isDark } = useTheme();
   const segments = useSegments() as string[];
   const router = useRouter();
+
+  useEffect(() => {
+    void takeLastCrash().then((text) => {
+      if (text) Alert.alert('NUSA closed unexpectedly last time', text);
+    });
+  }, []);
 
   useEffect(() => {
     if (status === 'loading' || status === 'error') return;
@@ -40,9 +66,11 @@ function Gate() {
     void SplashScreen.hideAsync();
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}>
-        <AppText variant="heading">Can’t reach NUSA</AppText>
+        <AppText variant="heading">{API_URL_MISSING ? 'Server address missing' : 'Can’t reach NUSA'}</AppText>
         <AppText muted style={{ textAlign: 'center', marginVertical: spacing.md }}>
-          Check your connection and try again.
+          {API_URL_MISSING
+            ? 'This build was made without EXPO_PUBLIC_API_URL. Add it in the Expo environment variables and build again.'
+            : 'Check your connection and try again.'}
         </AppText>
         <Button title="Retry" onPress={retry} />
       </View>
