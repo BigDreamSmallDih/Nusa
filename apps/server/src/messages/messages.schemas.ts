@@ -10,6 +10,7 @@ export const sendBodySchema = z.object({
     .regex(/^[A-Za-z0-9_-]+$/)
     .optional(),
   attachmentIds: z.array(z.string().min(1).max(64)).max(MAX_ATTACHMENTS_PER_MESSAGE).optional(),
+  replyToId: z.string().min(1).max(64).nullish(),
 });
 
 export const socketSendSchema = sendBodySchema.extend({

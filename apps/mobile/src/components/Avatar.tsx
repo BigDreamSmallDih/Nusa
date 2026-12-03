@@ -8,7 +8,7 @@ import { initials } from '../utils/format';
 export function Avatar({ name, url, size = 48 }: { name: string; url?: string | null; size?: number }) {
   const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
-  const base = { width: size, height: size, borderRadius: size / 2 };
+  const base = { width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: colors.rim };
 
   if (url && !failed) {
     return (
@@ -22,7 +22,7 @@ export function Avatar({ name, url, size = 48 }: { name: string; url?: string | 
     );
   }
   return (
-    <View style={[base, { backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }]}>
+    <View style={[base, { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }]}>
       <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: size * 0.36 }}>{initials(name)}</Text>
     </View>
   );

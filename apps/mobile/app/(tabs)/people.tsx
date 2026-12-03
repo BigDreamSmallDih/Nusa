@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, View } from 'react-native';
+import { useTabInset } from '../../src/components/glass';
 import { AppText, EmptyState, Screen, TextField } from '../../src/components/ui';
 import { UserRow } from '../../src/components/UserRow';
 import { useStartDirectChat, useUserSearch } from '../../src/features/chats/hooks';
@@ -13,6 +14,7 @@ export default function PeopleScreen() {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const start = useStartDirectChat();
+  const inset = useTabInset();
 
   // Debounce so every keystroke does not hit the rate-limited search endpoint.
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function PeopleScreen() {
       <View style={{ padding: spacing.lg, paddingBottom: 0 }}>
         <TextField value={input} onChangeText={setInput} placeholder="Search by name or @username" returnKeyType="search" />
       </View>
-      {isFetching ? <ActivityIndicator color={colors.primary} style={{ marginBottom: spacing.sm }} /> : null}
+      {isFetching ? <ActivityIndicator color={colors.accent} style={{ marginBottom: spacing.sm }} /> : null}
       <FlatList
         data={tooShort ? [] : data}
         keyExtractor={(u) => u.id}
@@ -44,7 +46,7 @@ export default function PeopleScreen() {
             }
           />
         )}
-        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: inset }}
         ListEmptyComponent={
           tooShort ? (
             <EmptyState icon="search-outline" title="Find people" message="Type at least 2 characters of a name or username." />

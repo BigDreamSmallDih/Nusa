@@ -35,7 +35,7 @@ export default function GroupInfoScreen() {
   if (isLoading || !conv || !user) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
+        <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.xxl }} />
       </Screen>
     );
   }
@@ -101,7 +101,7 @@ export default function GroupInfoScreen() {
                 {query.trim().length >= 2
                   ? (results ?? [])
                       .filter((u) => !memberIds.has(u.id))
-                      .map((u) => <UserRow key={u.id} user={u} onPress={() => void add(u.id)} right={<Ionicons name="add-circle-outline" size={24} color={colors.primary} />} />)
+                      .map((u) => <UserRow key={u.id} user={u} onPress={() => void add(u.id)} right={<Ionicons name="add-circle-outline" size={24} color={colors.accent} />} />)
                   : null}
               </View>
             ) : null}

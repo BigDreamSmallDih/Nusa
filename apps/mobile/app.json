@@ -7,18 +7,19 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#00047D",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0B1F3A"
+      "backgroundColor": "#00047D"
     },
     "android": {
       "package": "com.nusa.messenger",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0B1F3A"
+        "backgroundColor": "#00047D"
       },
       "softwareKeyboardLayoutMode": "resize"
     },
@@ -29,7 +30,7 @@
       [
         "expo-notifications",
         {
-          "color": "#2F6BFF"
+          "color": "#00047D"
         }
       ],
       [

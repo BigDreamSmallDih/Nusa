@@ -97,11 +97,15 @@ model Message {
   body           String?
   /// Client-generated id used for idempotent retries.
   clientId       String?
+  /// Message this one replies to; cleared if the original is ever deleted.
+  replyToId      String?
   createdAt      DateTime @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation(fields: [senderId], references: [id])
   attachments  Attachment[]
+  replyTo      Message?     @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]    @relation("MessageReply")
 
   @@unique([senderId, clientId])
   @@index([conversationId, createdAt, id])

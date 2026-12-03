@@ -21,7 +21,9 @@ This is the first complete implementation. Every feature below is written and wi
 | Media | Image and document attachments, upload progress, size limit (10 MB), MIME allow-list plus content sniffing, authenticated downloads limited to conversation members. |
 | Groups | Create groups, add and remove members, leave, rename, owner/admin/member roles with ownership transfer, group messaging. |
 | Notifications | Expo push notifications for offline recipients, per-user toggles for notifications and previews, dead-token cleanup. |
-| Settings | Light / dark / system theme, account, privacy (read receipts), logout. |
+| Settings | Light / dark / system theme (navy liquid glass by default), glass-effects and haptics toggles, clear downloaded files, account, privacy (read receipts), logout. |
+| Liquid glass UI | NUSA navy `#00047D` gradient backdrop, frosted panels with lit rims, floating glass tab bar, skeleton loaders. Blur can be switched off in Settings for slower phones. |
+| Chat extras | Reply to a message (quoted, validated server-side to the same conversation), long-press actions (reply / copy / retry), day separators, full-screen image viewer, chat search, pin up to 5 chats (stored on the device). |
 
 ## Repository layout
 

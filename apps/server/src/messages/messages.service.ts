@@ -1,4 +1,4 @@
-import { Prisma, type Attachment, type Message } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
   MAX_MESSAGE_LENGTH,
   SocketEvents,
@@ -6,14 +6,14 @@ import {
   type Page,
   type ReceiptUpdatePayload,
 } from '@nusa/shared';
-import { toMessageDTO, type MemberReceipt } from '../lib/dto';
+import { messageInclude, toMessageDTO, type MemberReceipt, type MessageWithRelations } from '../lib/dto';
 import { badRequest, conflict, notFound } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
 import { notifyNewMessage } from '../notifications/notification.service';
 import { hub } from '../sockets/hub';
 
-type FullMessage = Message & { attachments: Attachment[] };
+type FullMessage = MessageWithRelations;
 
 /** Authorization primitive: users may only touch conversations they are a member of. */
 export async function requireMember(userId: string, conversationId: string) {
@@ -49,7 +49,7 @@ export async function listMessages(
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: opts.limit + 1,
     ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
-    include: { attachments: true },
+    include: messageInclude,
   });
   const hasMore = rows.length > opts.limit;
   const items = hasMore ? rows.slice(0, opts.limit) : rows;
@@ -66,6 +66,7 @@ export interface SendInput {
   body?: string | null;
   clientId?: string | null;
   attachmentIds?: string[];
+  replyToId?: string | null;
 }
 
 /**
@@ -84,7 +85,7 @@ export async function sendMessage(input: SendInput): Promise<MessageDTO> {
 
   const existingByClientId = async () => {
     if (!clientId) return null;
-    const existing = await prisma.message.findFirst({ where: { senderId, clientId }, include: { attachments: true } });
+    const existing = await prisma.message.findFirst({ where: { senderId, clientId }, include: messageInclude });
     if (!existing) return null;
     if (existing.conversationId !== conversationId) throw conflict('clientId already used');
     return toMessageDTO(existing, await loadReceipts(conversationId));
@@ -93,10 +94,17 @@ export async function sendMessage(input: SendInput): Promise<MessageDTO> {
   const duplicate = await existingByClientId();
   if (duplicate) return duplicate;
 
+  // Replies may only quote a message from the same conversation.
+  const replyToId = input.replyToId ?? null;
+  if (replyToId) {
+    const target = await prisma.message.findFirst({ where: { id: replyToId, conversationId }, select: { id: true } });
+    if (!target) throw badRequest('Invalid reply target');
+  }
+
   let message: FullMessage;
   try {
     message = await prisma.$transaction(async (tx) => {
-      const created = await tx.message.create({ data: { conversationId, senderId, body, clientId } });
+      const created = await tx.message.create({ data: { conversationId, senderId, body, clientId, replyToId } });
       if (attachmentIds.length > 0) {
         // Only the uploader's own, not-yet-attached files can be attached.
         const claimed = await tx.attachment.updateMany({
@@ -106,7 +114,7 @@ export async function sendMessage(input: SendInput): Promise<MessageDTO> {
         if (claimed.count !== attachmentIds.length) throw badRequest('Invalid attachment');
       }
       await tx.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: created.createdAt } });
-      return tx.message.findUniqueOrThrow({ where: { id: created.id }, include: { attachments: true } });
+      return tx.message.findUniqueOrThrow({ where: { id: created.id }, include: messageInclude });
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {

@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
-import type { AttachmentDTO } from '@nusa/shared';
+import { REPLY_PREVIEW_LENGTH, type AttachmentDTO, type ReplyPreviewDTO } from '@nusa/shared';
 import { Avatar } from '../../src/components/Avatar';
-import { Composer } from '../../src/components/Composer';
+import { Composer, type ReplyDraft } from '../../src/components/Composer';
+import { GlassSheet, MessageListSkeleton, type SheetAction } from '../../src/components/glass';
+import { ImageViewer } from '../../src/components/ImageViewer';
 import { MessageBubble } from '../../src/components/MessageBubble';
 import { AppText, EmptyState, Screen } from '../../src/components/ui';
 import { useAuth } from '../../src/features/auth/AuthContext';
@@ -12,8 +15,10 @@ import { flattenMessages } from '../../src/features/chats/cache';
 import { markConversationRead, useConversation, useMessages, useSendMessage } from '../../src/features/chats/hooks';
 import { useRealtime } from '../../src/features/chats/RealtimeProvider';
 import { emitTyping } from '../../src/services/socket';
-import { spacing, useTheme } from '../../src/theme';
-import { conversationTitle, peerOf } from '../../src/utils/format';
+import { radius, spacing, useTheme } from '../../src/theme';
+import { conversationTitle, dayLabel, isDifferentDay, messagePreview, peerOf, replyText } from '../../src/utils/format';
+import { impact, success } from '../../src/utils/haptics';
+import type { LocalMessage } from '../../src/features/chats/cache';
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -45,7 +50,62 @@ export default function ChatScreen() {
     if (AppState.currentState === 'active') void markConversationRead(id);
   }, [id, newestIncomingId, unread]);
 
-  const onSend = useCallback((body: string, attachments: AttachmentDTO[]) => void send(body, attachments), [send]);
+  const [replyTo, setReplyTo] = useState<ReplyPreviewDTO | null>(null);
+  const [menuFor, setMenuFor] = useState<LocalMessage | null>(null);
+  const [viewing, setViewing] = useState<AttachmentDTO | null>(null);
+
+  const nameOf = useCallback(
+    (userId: string) => (userId === myId ? 'You' : (conv?.members.find((m) => m.user.id === userId)?.user.displayName ?? 'Someone')),
+    [conv, myId],
+  );
+
+  const onSend = useCallback(
+    (body: string, attachments: AttachmentDTO[]) => {
+      void send(body, attachments, replyTo);
+      setReplyTo(null);
+    },
+    [send, replyTo],
+  );
+  const onRetry = useCallback((m: LocalMessage) => void retry(m), [retry]);
+  const onLongPress = useCallback((m: LocalMessage) => {
+    impact();
+    setMenuFor(m);
+  }, []);
+
+  const menuActions = useMemo<SheetAction[]>(() => {
+    const m = menuFor;
+    if (!m) return [];
+    const actions: SheetAction[] = [];
+    if (m.status === 'failed') actions.push({ label: 'Retry sending', icon: 'refresh-outline', onPress: () => void retry(m) });
+    if (!m.id.startsWith('local-')) {
+      actions.push({
+        label: 'Reply',
+        icon: 'return-up-back-outline',
+        onPress: () => {
+          const first = m.attachments[0];
+          setReplyTo({
+            id: m.id,
+            senderId: m.senderId,
+            body: m.body ? m.body.slice(0, REPLY_PREVIEW_LENGTH) : null,
+            attachmentName: first?.fileName ?? null,
+            attachmentIsImage: first?.isImage ?? false,
+          });
+        },
+      });
+    }
+    if (m.body) {
+      actions.push({
+        label: 'Copy text',
+        icon: 'copy-outline',
+        onPress: () => {
+          void Clipboard.setStringAsync(m.body ?? '').then(() => success());
+        },
+      });
+    }
+    return actions;
+  }, [menuFor, retry]);
+
+  const replyDraft: ReplyDraft | null = replyTo ? { id: replyTo.id, author: nameOf(replyTo.senderId), text: replyText(replyTo) } : null;
   const onTyping = useCallback(() => void emitTyping(id), [id]);
 
   return (
@@ -60,7 +120,7 @@ export default function ChatScreen() {
                   {title}
                 </AppText>
                 {typingNames.length > 0 ? (
-                  <AppText variant="caption" style={{ color: colors.primary }}>
+                  <AppText variant="caption" style={{ color: colors.accent }}>
                     {typingNames.join(', ')} typing…
                   </AppText>
                 ) : isGroup ? (
@@ -81,9 +141,7 @@ export default function ChatScreen() {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
         {messagesQuery.isLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={colors.primary} />
-          </View>
+          <MessageListSkeleton />
         ) : (
           <FlatList
             style={{ flex: 1 }}
@@ -95,7 +153,11 @@ export default function ChatScreen() {
             onEndReached={() => {
               if (messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage) void messagesQuery.fetchNextPage();
             }}
-            ListFooterComponent={messagesQuery.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ margin: spacing.md }} /> : null}
+            ListFooterComponent={messagesQuery.isFetchingNextPage ? <ActivityIndicator color={colors.accent} style={{ margin: spacing.md }} /> : null}
+            contentContainerStyle={{ paddingVertical: spacing.sm }}
+            initialNumToRender={15}
+            windowSize={9}
+            removeClippedSubviews={Platform.OS === 'android'}
             ListEmptyComponent={
               // The list is inverted, so the empty state is flipped back upright.
               <View style={{ transform: [{ scaleY: -1 }], flex: 1 }}>
@@ -108,12 +170,37 @@ export default function ChatScreen() {
               // In groups, label the first message of a run from the same sender.
               const showName = isGroup && !mine && older?.senderId !== item.senderId;
               const name = showName ? conv?.members.find((m) => m.user.id === item.senderId)?.user.displayName : undefined;
-              return <MessageBubble message={item} mine={mine} senderName={name} onRetry={() => void retry(item)} />;
+              // A day chip goes above the first message of each calendar day (the list is inverted, so "older" is index + 1).
+              const showDay = !older || isDifferentDay(older.createdAt, item.createdAt);
+              return (
+                <>
+                  {showDay ? (
+                    <View style={{ alignItems: 'center', marginVertical: spacing.md }}>
+                      <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 3 }}>
+                        <AppText variant="caption" muted>
+                          {dayLabel(item.createdAt)}
+                        </AppText>
+                      </View>
+                    </View>
+                  ) : null}
+                  <MessageBubble
+                    message={item}
+                    mine={mine}
+                    senderName={name}
+                    replyAuthor={item.replyTo ? nameOf(item.replyTo.senderId) : undefined}
+                    onRetry={onRetry}
+                    onLongPress={onLongPress}
+                    onOpenImage={setViewing}
+                  />
+                </>
+              );
             }}
           />
         )}
-        <Composer onSend={onSend} onTyping={onTyping} />
+        <Composer onSend={onSend} onTyping={onTyping} reply={replyDraft} onCancelReply={() => setReplyTo(null)} />
       </KeyboardAvoidingView>
+      <GlassSheet visible={!!menuFor} title={menuFor ? messagePreview(menuFor) : undefined} actions={menuActions} onClose={() => setMenuFor(null)} />
+      <ImageViewer attachment={viewing} onClose={() => setViewing(null)} />
     </Screen>
   );
 }

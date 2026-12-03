@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import type { AttachmentDTO, ConversationDTO, MessageDTO, Page, UserDTO } from '@nusa/shared';
+import type { AttachmentDTO, ConversationDTO, MessageDTO, Page, ReplyPreviewDTO, UserDTO } from '@nusa/shared';
 import { PAGE_SIZE_DEFAULT } from '@nusa/shared';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../services/api';
@@ -49,7 +49,7 @@ export function useStartDirectChat() {
 }
 
 /** Sends over the socket when connected, otherwise falls back to the REST endpoint. */
-async function deliver(payload: { conversationId: string; body: string | null; clientId: string; attachmentIds: string[] }): Promise<MessageDTO> {
+async function deliver(payload: { conversationId: string; body: string | null; clientId: string; attachmentIds: string[]; replyToId: string | null }): Promise<MessageDTO> {
   if (getSocket()?.connected) return sendMessageViaSocket(payload);
   const { conversationId, ...rest } = payload;
   return api<MessageDTO>(`/conversations/${conversationId}/messages`, { method: 'POST', body: rest });
@@ -67,6 +67,7 @@ export function useSendMessage(conversationId: string) {
           body: local.body,
           clientId: local.clientId!,
           attachmentIds: local.attachments.map((a) => a.id),
+          replyToId: local.replyTo?.id ?? null,
         });
         qc.setQueryData<MessagesData>(keys.messages(conversationId), (d) => upsertMessage(d, confirmed));
         qc.invalidateQueries({ queryKey: keys.conversations });
@@ -78,7 +79,7 @@ export function useSendMessage(conversationId: string) {
   );
 
   const send = useCallback(
-    async (body: string, attachments: AttachmentDTO[] = []) => {
+    async (body: string, attachments: AttachmentDTO[] = [], replyTo: ReplyPreviewDTO | null = null) => {
       if (!user) return;
       const clientId = makeClientId();
       const local: LocalMessage = {
@@ -89,6 +90,7 @@ export function useSendMessage(conversationId: string) {
         clientId,
         createdAt: new Date().toISOString(),
         attachments,
+        replyTo,
         status: 'sending',
       };
       qc.setQueryData<MessagesData>(keys.messages(conversationId), (d) => upsertMessage(d, local));

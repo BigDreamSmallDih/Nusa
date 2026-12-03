@@ -101,6 +101,36 @@ describe.skipIf(!hasDb)('conversations, messages, media (needs TEST_DATABASE_URL
       expect(await prisma.message.count()).toBe(1);
     });
 
+    it('stores replies and returns a compact quote of the original', async () => {
+      const alice = await signup(app, 'alice');
+      const bob = await signup(app, 'bobby');
+      const id = await directConversation(app, alice, bob);
+      const original = await request(app).post(`/conversations/${id}/messages`).set(alice.auth).send({ body: 'x'.repeat(300) }).expect(201);
+      expect(original.body.replyTo).toBeNull();
+      const reply = await request(app)
+        .post(`/conversations/${id}/messages`)
+        .set(bob.auth)
+        .send({ body: 'got it', replyToId: original.body.id })
+        .expect(201);
+      expect(reply.body.replyTo).toMatchObject({ id: original.body.id, senderId: alice.id, attachmentName: null });
+      expect(reply.body.replyTo.body.length).toBeLessThanOrEqual(141);
+      const history = await request(app).get(`/conversations/${id}/messages`).set(alice.auth).expect(200);
+      expect(history.body.items[0].replyTo.id).toBe(original.body.id);
+      const list = await request(app).get('/conversations').set(alice.auth).expect(200);
+      expect(list.body[0].lastMessage.replyTo.id).toBe(original.body.id);
+    });
+
+    it('rejects replies to messages from another conversation or that do not exist', async () => {
+      const alice = await signup(app, 'alice');
+      const bob = await signup(app, 'bobby');
+      const carol = await signup(app, 'carol');
+      const one = await directConversation(app, alice, bob);
+      const two = await directConversation(app, alice, carol);
+      const elsewhere = await request(app).post(`/conversations/${two}/messages`).set(alice.auth).send({ body: 'private' }).expect(201);
+      await request(app).post(`/conversations/${one}/messages`).set(alice.auth).send({ body: 'hi', replyToId: elsewhere.body.id }).expect(400);
+      await request(app).post(`/conversations/${one}/messages`).set(alice.auth).send({ body: 'hi', replyToId: 'missing' }).expect(400);
+    });
+
     it('validates message content', async () => {
       const alice = await signup(app, 'alice');
       const bob = await signup(app, 'bobby');
