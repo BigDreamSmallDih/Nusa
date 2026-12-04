@@ -7,6 +7,7 @@ import { conversationTitle, formatListTime, messagePreview, peerOf } from '../ut
 import { Avatar } from './Avatar';
 import { MessageStatusIcon } from './MessageStatusIcon';
 import { AppText } from './ui';
+import { VerifiedBadge } from './VerifiedBadge';
 
 interface Props {
   conversation: ConversationDTO;
@@ -41,9 +42,11 @@ function ChatListItemBase({ conversation, myId, pinned, onPress, onLongPress }: 
       <View style={styles.body}>
         <View style={styles.line}>
           {pinned ? <Ionicons name="pin" size={13} color={colors.accent} style={{ marginRight: 4 }} /> : null}
-          <AppText variant="label" numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: unread ? '700' : '600' }}>
+          <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1, fontSize: 16, fontWeight: unread ? '700' : '600' }}>
             {title}
           </AppText>
+          {peer?.verified ? <VerifiedBadge size={15} /> : null}
+          <View style={{ flex: 1 }} />
           {conversation.lastMessageAt ? (
             <AppText variant="caption" style={{ color: unread ? colors.accent : colors.textMuted }}>
               {formatListTime(conversation.lastMessageAt)}

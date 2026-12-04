@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import type { MeDTO, UserSettings } from '@nusa/shared';
+import { useState, type ComponentProps } from 'react';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { SUPPORT_EMAIL, type MeDTO, type UserSettings } from '@nusa/shared';
 import { Avatar } from '../../src/components/Avatar';
 import { Glass, useTabInset } from '../../src/components/glass';
+import { FadeIn } from '../../src/components/motion';
 import { AppText, Button, Divider, Screen, SectionHeader } from '../../src/components/ui';
+import { VerifiedName } from '../../src/components/VerifiedBadge';
 import { useAuth } from '../../src/features/auth/AuthContext';
 import { api } from '../../src/services/api';
 import { clearDownloads } from '../../src/services/files';
@@ -31,6 +33,24 @@ function ToggleRow({ title, description, value, onChange }: { title: string; des
           onChange(v);
         }} trackColor={{ true: colors.primary, false: colors.surface }} thumbColor="#FFFFFF" />
     </View>
+  );
+}
+
+function LinkRow({ icon, title, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; title: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surface : 'transparent' }]}
+    >
+      <Ionicons name={icon} size={22} color={colors.accent} />
+      <AppText style={{ flex: 1, marginLeft: spacing.md }}>{title}</AppText>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
@@ -82,11 +102,12 @@ export default function SettingsScreen() {
   return (
     <Screen edges={[]}>
       <ScrollView contentContainerStyle={{ paddingBottom: inset, paddingTop: spacing.sm }}>
+        <FadeIn>
         <Pressable onPress={() => router.push('/edit-profile')} accessibilityRole="button">
         <Glass blur style={styles.profile}>
           <Avatar name={user.displayName} url={user.avatarUrl} size={64} />
           <View style={{ marginLeft: spacing.lg, flex: 1 }}>
-            <AppText variant="heading">{user.displayName}</AppText>
+            <VerifiedName name={user.displayName} verified={user.verified} variant="heading" size={20} />
             <AppText muted>@{user.username}</AppText>
             <AppText variant="caption" muted>
               {user.email}
@@ -95,6 +116,7 @@ export default function SettingsScreen() {
           <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
         </Glass>
         </Pressable>
+        </FadeIn>
 
         <SectionHeader title="Appearance" />
         <View style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -143,7 +165,16 @@ export default function SettingsScreen() {
         </View>
 
         <SectionHeader title="About" />
-        <View style={{ paddingHorizontal: spacing.lg }}>
+        <Glass style={styles.group}>
+          <LinkRow icon="information-circle-outline" title="About NUSA" onPress={() => router.push('/about')} />
+          <Divider />
+          <LinkRow icon="shield-checkmark-outline" title="Privacy Policy" onPress={() => router.push('/legal/privacy')} />
+          <Divider />
+          <LinkRow icon="document-text-outline" title="Terms of Service" onPress={() => router.push('/legal/terms')} />
+          <Divider />
+          <LinkRow icon="mail-outline" title="Contact support" onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=NUSA%20support`)} />
+        </Glass>
+        <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
           <AppText muted>NUSA {Constants.expoConfig?.version ?? ''} · Connect Beyond Boundaries.</AppText>
           <AppText variant="caption" muted style={{ marginTop: spacing.xs }}>
             Messages are encrypted in transit (HTTPS/TLS) but are not end-to-end encrypted.

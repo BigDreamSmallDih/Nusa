@@ -11,8 +11,11 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
 /** Never leaks stack traces or internal messages to clients. */
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof ZodError) {
+    const fieldErrors = err.flatten().fieldErrors;
+    // Surface the first specific reason so the app can show something more useful than "Invalid request".
+    const first = Object.values(fieldErrors).flat()[0];
     res.status(400).json({
-      error: { code: 'validation_error', message: 'Invalid request', details: err.flatten().fieldErrors },
+      error: { code: 'validation_error', message: first ?? 'Invalid request', details: fieldErrors },
     });
     return;
   }

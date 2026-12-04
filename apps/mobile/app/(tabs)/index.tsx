@@ -3,6 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
 import type { ConversationDTO } from '@nusa/shared';
+import { FadeIn, staggerDelay } from '../../src/components/motion';
 import { ChatListItem } from '../../src/components/ChatListItem';
 import { ChatListSkeleton, GlassSheet, useTabInset, type SheetAction } from '../../src/components/glass';
 import { AppText, Button, EmptyState, Screen } from '../../src/components/ui';
@@ -96,8 +97,10 @@ export default function ChatsScreen() {
               </View>
             ) : null
           }
-          renderItem={({ item }) => (
-            <ChatListItem conversation={item} myId={myId} pinned={pinnedSet.has(item.id)} onPress={() => open(item.id)} onLongPress={() => openMenu(item)} />
+          renderItem={({ item, index }) => (
+            <FadeIn delay={staggerDelay(index)} distance={10}>
+              <ChatListItem conversation={item} myId={myId} pinned={pinnedSet.has(item.id)} onPress={() => open(item.id)} onLongPress={() => openMenu(item)} />
+            </FadeIn>
           )}
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={colors.accent} />}
           contentContainerStyle={[{ paddingBottom: inset }, visible.length ? null : { flexGrow: 1 }]}

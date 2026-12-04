@@ -1,4 +1,5 @@
 import * as Google from 'expo-auth-session/providers/google';
+import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
@@ -120,6 +121,8 @@ function useEntrance() {
 
 export default function LoginScreen() {
   const entrance = useEntrance();
+  const router = useRouter();
+  const { colors } = useTheme();
   return (
     <Screen edges={['top', 'bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
@@ -137,7 +140,15 @@ export default function LoginScreen() {
             </Glass>
 
             <AppText variant="caption" muted style={{ textAlign: 'center', marginTop: spacing.xl }}>
-              By continuing you agree to use NUSA responsibly. Messages are protected in transit with TLS; they are not end-to-end encrypted.
+              By continuing you agree to the{' '}
+              <AppText variant="caption" onPress={() => router.push('/legal/terms')} style={{ color: colors.accent, textDecorationLine: 'underline' }}>
+                Terms of Service
+              </AppText>{' '}
+              and{' '}
+              <AppText variant="caption" onPress={() => router.push('/legal/privacy')} style={{ color: colors.accent, textDecorationLine: 'underline' }}>
+                Privacy Policy
+              </AppText>
+              . Messages are protected in transit with TLS; they are not end-to-end encrypted.
             </AppText>
 
             {DEV_LOGIN_ENABLED ? <DevLogin /> : null}

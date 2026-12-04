@@ -2,6 +2,7 @@ import type { AuthResponse, TokenPair } from '@nusa/shared';
 import { config } from '../config';
 import { toMeDTO } from '../lib/dto';
 import { unauthorized } from '../lib/errors';
+import { ensureOfficial } from '../lib/official';
 import { prisma } from '../lib/prisma';
 import { hashToken, newRefreshToken, signAccessToken } from '../lib/tokens';
 import type { GoogleProfile } from './google';
@@ -23,11 +24,12 @@ async function issueTokens(userId: string): Promise<TokenPair> {
 /** Create the account on first login, otherwise sign in. Profile (username) is initialized later. */
 export async function loginWithGoogle(profile: GoogleProfile): Promise<AuthResponse> {
   const displayName = (profile.name?.trim() || profile.email.split('@')[0]).slice(0, 60);
-  const user = await prisma.user.upsert({
+  const upserted = await prisma.user.upsert({
     where: { googleSub: profile.sub },
     create: { googleSub: profile.sub, email: profile.email, displayName },
     update: { email: profile.email },
   });
+  const user = await ensureOfficial(upserted);
   return { user: toMeDTO(user), ...(await issueTokens(user.id)) };
 }
 

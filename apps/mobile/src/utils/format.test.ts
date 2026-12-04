@@ -32,7 +32,7 @@ describe('formatBytes', () => {
 });
 
 describe('conversationTitle', () => {
-  const user = (id: string, displayName: string) => ({ id, displayName, username: id, avatarUrl: null });
+  const user = (id: string, displayName: string) => ({ id, displayName, username: id, avatarUrl: null, verified: false });
   const base = { unreadCount: 0, lastMessage: null, createdAt: '', lastMessageAt: null, myRole: 'MEMBER' as const };
 
   it('uses the other person for direct chats and the title for groups', () => {

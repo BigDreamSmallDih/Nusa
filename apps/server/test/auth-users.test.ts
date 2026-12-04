@@ -95,6 +95,28 @@ describe.skipIf(!hasDb)('auth and users (needs TEST_DATABASE_URL)', () => {
       expect(updated.body.settings).toMatchObject({ showReadReceipts: false, notifyPreview: false, notifyMessages: true });
     });
 
+    it('keeps reserved usernames and the blue check for official accounts only', async () => {
+      const bob = await signup(app, 'bobby');
+      const res = await request(app).patch('/users/me').set(bob.auth).send({ username: 'nusa' }).expect(400);
+      expect(res.body.error.message).toMatch(/reserved/i);
+      const me = await request(app).get('/users/me').set(bob.auth).expect(200);
+      expect(me.body.verified).toBe(false);
+
+      // "boss@example.test" is listed in OFFICIAL_EMAILS (test setup); the fake verifier derives the email from the sub.
+      const login = await request(app).post('/auth/google').send({ idToken: googleToken('boss') }).expect(200);
+      expect(login.body.user.verified).toBe(true);
+      const auth = { Authorization: `Bearer ${login.body.accessToken as string}` };
+      const official = await request(app).patch('/users/me').set(auth).send({ username: 'nusa' }).expect(200);
+      expect(official.body).toMatchObject({ username: 'nusa', verified: true });
+      const found = await request(app).get('/users/search?q=nusa').set(bob.auth).expect(200);
+      expect(found.body[0]).toMatchObject({ username: 'nusa', verified: true });
+    });
+
+    it('cannot be made verified by a client', async () => {
+      const bob = await signup(app, 'bobby');
+      await request(app).patch('/users/me').set(bob.auth).send({ verified: true }).expect(400);
+    });
+
     it('enforces unique, well-formed usernames', async () => {
       await signup(app, 'alice');
       const bob = await signup(app, 'bobby');
