@@ -26,15 +26,6 @@ function GoogleSignIn() {
   const [error, setError] = useState<string | null>(null);
   const { colors } = useTheme();
 
-  // Android: start the Custom Tabs service ahead of the tap so the Google sheet opens noticeably faster.
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    WebBrowser.warmUpAsync().catch(() => undefined);
-    return () => {
-      WebBrowser.coolDownAsync().catch(() => undefined);
-    };
-  }, []);
-
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     clientId: GOOGLE_WEB_CLIENT_ID,
     androidClientId: GOOGLE_ANDROID_CLIENT_ID,
