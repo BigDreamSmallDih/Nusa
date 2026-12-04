@@ -6,7 +6,7 @@ import { uid } from '../middleware/auth';
 import { messagingLimiter, searchLimiter } from '../middleware/rate-limit';
 import { sendAttachment, upload } from '../media/media.routes';
 import type { Storage } from '../media/storage';
-import { isValidUsername } from '../lib/username';
+import { isWellFormedUsername } from '../lib/username';
 import { getAvatarAttachment, getMe, searchUsers, setAvatar, updateMe } from './users.service';
 
 const updateSchema = z
@@ -16,7 +16,7 @@ const updateSchema = z
       .string()
       .trim()
       .toLowerCase()
-      .refine(isValidUsername, '3-24 characters: lowercase letters, digits and underscore, starting with a letter'),
+      .refine(isWellFormedUsername, 'Username must be 3-24 characters: lowercase letters, digits and underscore, starting with a letter'),
     notifyMessages: z.boolean(),
     notifyPreview: z.boolean(),
     showReadReceipts: z.boolean(),

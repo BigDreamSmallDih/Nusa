@@ -16,9 +16,10 @@ export const userPublicSelect = {
   username: true,
   displayName: true,
   avatarAttachmentId: true,
+  verified: true,
 } as const;
 
-export type PublicUser = Pick<User, 'id' | 'username' | 'displayName' | 'avatarAttachmentId'>;
+export type PublicUser = Pick<User, 'id' | 'username' | 'displayName' | 'avatarAttachmentId' | 'verified'>;
 
 export function toUserDTO(u: PublicUser): UserDTO {
   return {
@@ -26,6 +27,7 @@ export function toUserDTO(u: PublicUser): UserDTO {
     username: u.username,
     displayName: u.displayName,
     avatarUrl: u.avatarAttachmentId ? `/users/${u.id}/avatar?v=${u.avatarAttachmentId}` : null,
+    verified: u.verified,
   };
 }
 

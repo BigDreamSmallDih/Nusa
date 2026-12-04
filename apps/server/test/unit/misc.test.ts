@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { directKey } from '../../src/lib/direct-key';
-import { isValidUsername } from '../../src/lib/username';
+import { isReservedUsername, isValidUsername } from '../../src/lib/username';
 import { LocalStorage } from '../../src/media/storage';
 import { sendBodySchema } from '../../src/messages/messages.schemas';
 
@@ -23,6 +23,13 @@ describe('isValidUsername', () => {
     for (const bad of ['ab', '1abc', 'Has Space', 'UPPER', 'x'.repeat(25), 'admin', 'nusa', 'a-b-c']) {
       expect(isValidUsername(bad)).toBe(false);
     }
+  });
+});
+
+describe('isReservedUsername', () => {
+  it('flags names that imitate NUSA or its staff', () => {
+    for (const name of ['nusa', 'official', 'nusa_support', 'admin']) expect(isReservedUsername(name)).toBe(true);
+    expect(isReservedUsername('budi_99')).toBe(false);
   });
 });
 

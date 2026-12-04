@@ -89,7 +89,8 @@ function Gate() {
           headerShadowVisible: false,
           headerTitleStyle: { color: colors.text },
           contentStyle: { backgroundColor: 'transparent' },
-          animation: 'fade_from_bottom',
+          animation: 'slide_from_right',
+          animationDuration: 260,
         }}
       >
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -99,6 +100,9 @@ function Gate() {
         <Stack.Screen name="chat/new-group" options={{ title: 'New group' }} />
         <Stack.Screen name="chat/info/[id]" options={{ title: 'Group info' }} />
         <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
+        <Stack.Screen name="about" options={{ title: 'About NUSA' }} />
+        <Stack.Screen name="legal/privacy" options={{ title: 'Privacy Policy' }} />
+        <Stack.Screen name="legal/terms" options={{ title: 'Terms of Service' }} />
       </Stack>
     </>
   );

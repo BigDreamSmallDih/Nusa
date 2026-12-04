@@ -4,6 +4,7 @@ import type { UserDTO } from '@nusa/shared';
 import { radius, spacing, useTheme } from '../theme';
 import { Avatar } from './Avatar';
 import { AppText } from './ui';
+import { VerifiedName } from './VerifiedBadge';
 
 export function UserRow({ user, onPress, right, subtitle }: { user: UserDTO; onPress?: () => void; right?: ReactNode; subtitle?: string }) {
   const { colors } = useTheme();
@@ -15,9 +16,7 @@ export function UserRow({ user, onPress, right, subtitle }: { user: UserDTO; onP
     >
       <Avatar name={user.displayName} url={user.avatarUrl} size={44} />
       <View style={{ flex: 1, marginLeft: spacing.md }}>
-        <AppText variant="label" style={{ fontSize: 16 }}>
-          {user.displayName}
-        </AppText>
+        <VerifiedName name={user.displayName} verified={user.verified} style={{ fontSize: 16 }} />
         <AppText variant="caption" muted>
           {subtitle ?? (user.username ? `@${user.username}` : '')}
         </AppText>

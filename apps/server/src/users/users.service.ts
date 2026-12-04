@@ -1,7 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { MAX_AVATAR_BYTES, type MeDTO, type UserDTO } from '@nusa/shared';
 import { toMeDTO, toUserDTO, userPublicSelect } from '../lib/dto';
-import { conflict, notFound } from '../lib/errors';
+import { badRequest, conflict, notFound } from '../lib/errors';
+import { ensureOfficial, isOfficialEmail } from '../lib/official';
+import { isReservedUsername } from '../lib/username';
 import { prisma } from '../lib/prisma';
 import type { Storage } from '../media/storage';
 import { storeUpload, type IncomingFile } from '../media/media.service';
@@ -9,7 +11,7 @@ import { storeUpload, type IncomingFile } from '../media/media.service';
 export async function getMe(userId: string): Promise<MeDTO> {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw notFound('User not found');
-  return toMeDTO(user);
+  return toMeDTO(await ensureOfficial(user));
 }
 
 export interface ProfileUpdate {
@@ -21,9 +23,14 @@ export interface ProfileUpdate {
 }
 
 export async function updateMe(userId: string, update: ProfileUpdate): Promise<MeDTO> {
+  const current = await prisma.user.findUnique({ where: { id: userId } });
+  if (!current) throw notFound('User not found');
+  if (update.username && isReservedUsername(update.username) && !isOfficialEmail(current.email)) {
+    throw badRequest('That username is reserved. Please choose another one.');
+  }
   try {
     const user = await prisma.user.update({ where: { id: userId }, data: update });
-    return toMeDTO(user);
+    return toMeDTO(await ensureOfficial(user));
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
       throw conflict('Username is already taken');
