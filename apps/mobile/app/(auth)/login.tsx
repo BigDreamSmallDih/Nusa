@@ -7,6 +7,7 @@ import { Glass } from '../../src/components/glass';
 import { AppText, Button, Screen, TextField } from '../../src/components/ui';
 import { DEV_LOGIN_ENABLED, GOOGLE_ANDROID_CLIENT_ID, GOOGLE_CONFIGURED, GOOGLE_WEB_CLIENT_ID } from '../../src/config';
 import { useAuth } from '../../src/features/auth/AuthContext';
+import { extractIdToken } from '../../src/features/auth/google';
 import { ApiError } from '../../src/services/api';
 import { radius, spacing, useTheme } from '../../src/theme';
 
@@ -34,7 +35,7 @@ function GoogleSignIn() {
   useEffect(() => {
     if (!response) return;
     if (response.type === 'success') {
-      const idToken = response.params.id_token;
+      const idToken = extractIdToken(response);
       if (!idToken) {
         setError('Google did not return an identity token.');
         return;

@@ -49,6 +49,8 @@ function Gate() {
     if (status === 'loading' || status === 'error') return;
     void SplashScreen.hideAsync();
     const group = segments[0];
+    // Returning from Google's sign-in page: let the login screen finish the sign-in first.
+    if (group === 'oauthredirect') return;
     const inSetup = group === '(auth)' && segments[1] === 'setup';
     if (status === 'signedOut' && !(group === '(auth)' && segments[1] === 'login')) router.replace('/(auth)/login');
     else if (status === 'needsProfile' && !inSetup) router.replace('/(auth)/setup');
@@ -92,6 +94,7 @@ function Gate() {
       >
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="oauthredirect" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="chat/[id]" options={{ title: '' }} />
         <Stack.Screen name="chat/new-group" options={{ title: 'New group' }} />
         <Stack.Screen name="chat/info/[id]" options={{ title: 'Group info' }} />
