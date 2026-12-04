@@ -1,4 +1,5 @@
 import * as Google from 'expo-auth-session/providers/google';
+import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
@@ -7,6 +8,7 @@ import { Glass } from '../../src/components/glass';
 import { AppText, Button, Screen, TextField } from '../../src/components/ui';
 import { DEV_LOGIN_ENABLED, GOOGLE_ANDROID_CLIENT_ID, GOOGLE_CONFIGURED, GOOGLE_WEB_CLIENT_ID } from '../../src/config';
 import { useAuth } from '../../src/features/auth/AuthContext';
+import { extractIdToken } from '../../src/features/auth/google';
 import { ApiError } from '../../src/services/api';
 import { radius, spacing, useTheme } from '../../src/theme';
 
@@ -26,15 +28,6 @@ function GoogleSignIn() {
   const [error, setError] = useState<string | null>(null);
   const { colors } = useTheme();
 
-  // Android: start the Custom Tabs service ahead of the tap so the Google sheet opens noticeably faster.
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    WebBrowser.warmUpAsync().catch(() => undefined);
-    return () => {
-      WebBrowser.coolDownAsync().catch(() => undefined);
-    };
-  }, []);
-
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     clientId: GOOGLE_WEB_CLIENT_ID,
     androidClientId: GOOGLE_ANDROID_CLIENT_ID,
@@ -43,7 +36,7 @@ function GoogleSignIn() {
   useEffect(() => {
     if (!response) return;
     if (response.type === 'success') {
-      const idToken = response.params.id_token;
+      const idToken = extractIdToken(response);
       if (!idToken) {
         setError('Google did not return an identity token.');
         return;
@@ -128,6 +121,8 @@ function useEntrance() {
 
 export default function LoginScreen() {
   const entrance = useEntrance();
+  const router = useRouter();
+  const { colors } = useTheme();
   return (
     <Screen edges={['top', 'bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
@@ -145,7 +140,15 @@ export default function LoginScreen() {
             </Glass>
 
             <AppText variant="caption" muted style={{ textAlign: 'center', marginTop: spacing.xl }}>
-              By continuing you agree to use NUSA responsibly. Messages are protected in transit with TLS; they are not end-to-end encrypted.
+              By continuing you agree to the{' '}
+              <AppText variant="caption" onPress={() => router.push('/legal/terms')} style={{ color: colors.accent, textDecorationLine: 'underline' }}>
+                Terms of Service
+              </AppText>{' '}
+              and{' '}
+              <AppText variant="caption" onPress={() => router.push('/legal/privacy')} style={{ color: colors.accent, textDecorationLine: 'underline' }}>
+                Privacy Policy
+              </AppText>
+              . Messages are protected in transit with TLS; they are not end-to-end encrypted.
             </AppText>
 
             {DEV_LOGIN_ENABLED ? <DevLogin /> : null}

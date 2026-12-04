@@ -53,7 +53,7 @@ interface GlassProps {
   rounded?: number;
 }
 
-/** A frosted panel: translucent fill, lit rim, optional backdrop blur. */
+/** A frosted panel: translucent fill, lit rim, optional backdrop blur (iOS). */
 export function Glass({ children, style, blur = false, strong = false, intensity = 45, rounded = radius.lg }: GlassProps) {
   const { colors, isDark, effects } = useTheme();
   return (
@@ -63,14 +63,12 @@ export function Glass({ children, style, blur = false, strong = false, intensity
         style,
       ]}
     >
-      {effects && blur ? (
-        <BlurView
-          pointerEvents="none"
-          tint={isDark ? 'dark' : 'light'}
-          intensity={intensity}
-          experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-          style={StyleSheet.absoluteFill}
-        />
+      {/*
+        Real backdrop blur is iOS only. Android's experimental blur has crashed release builds, so
+        Android gets the translucent fill plus lit rim instead, which looks close and costs nothing.
+      */}
+      {effects && blur && Platform.OS === 'ios' ? (
+        <BlurView pointerEvents="none" tint={isDark ? 'dark' : 'light'} intensity={intensity} style={StyleSheet.absoluteFill} />
       ) : null}
       {effects ? (
         <LinearGradient

@@ -3,7 +3,7 @@
   "expo": {
     "name": "NUSA",
     "slug": "nusa",
-    "scheme": "nusa",
+    "scheme": ["nusa", "com.nusa.messenger"],
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",

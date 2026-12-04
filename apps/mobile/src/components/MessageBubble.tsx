@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { memo, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Image, Pressable, StyleSheet, View } from 'react-native';
 import type { AttachmentDTO } from '@nusa/shared';
 import { mediaUri } from '../config';
 import type { LocalMessage } from '../features/chats/cache';
@@ -10,6 +10,7 @@ import { radius, spacing, useTheme } from '../theme';
 import { formatBytes, formatClock, replyText } from '../utils/format';
 import { MessageStatusIcon } from './MessageStatusIcon';
 import { AppText } from './ui';
+import { VerifiedName } from './VerifiedBadge';
 
 function AttachmentView({ attachment, onMine, onOpenImage }: { attachment: AttachmentDTO; onMine: boolean; onOpenImage: (a: AttachmentDTO) => void }) {
   const { colors } = useTheme();
@@ -51,6 +52,7 @@ interface Props {
   mine: boolean;
   /** Shown above incoming messages in group chats. */
   senderName?: string;
+  senderVerified?: boolean;
   /** Display name of the author of the quoted message, when this is a reply. */
   replyAuthor?: string;
   onRetry?: (message: LocalMessage) => void;
@@ -58,7 +60,7 @@ interface Props {
   onOpenImage: (attachment: AttachmentDTO) => void;
 }
 
-function MessageBubbleBase({ message, mine, senderName, replyAuthor, onRetry, onLongPress, onOpenImage }: Props) {
+function MessageBubbleBase({ message, mine, senderName, senderVerified, replyAuthor, onRetry, onLongPress, onOpenImage }: Props) {
   const { colors } = useTheme();
   const bg = mine ? colors.bubbleMine : colors.bubbleTheirs;
   const fg = mine ? colors.bubbleMineText : colors.bubbleTheirsText;
@@ -66,8 +68,27 @@ function MessageBubbleBase({ message, mine, senderName, replyAuthor, onRetry, on
   const sending = message.status === 'sending';
   const image = message.attachments.find((a) => a.isImage);
 
+  // Only messages that just arrived (or are being sent) pop in; history that scrolls into view stays still.
+  const fresh = useRef(message.status === 'sending' || Date.now() - Date.parse(message.createdAt) < 4000).current;
+  const enter = useRef(new Animated.Value(fresh ? 0 : 1)).current;
+  useEffect(() => {
+    if (fresh) Animated.spring(enter, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 6 }).start();
+  }, [enter, fresh]);
+
   return (
-    <View style={[styles.wrap, { alignItems: mine ? 'flex-end' : 'flex-start' }]}>
+    <Animated.View
+      style={[
+        styles.wrap,
+        {
+          alignItems: mine ? 'flex-end' : 'flex-start',
+          opacity: enter,
+          transform: [
+            { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+            { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
+          ],
+        },
+      ]}
+    >
       <Pressable
         onPress={() => {
           if (failed) onRetry?.(message);
@@ -88,9 +109,9 @@ function MessageBubbleBase({ message, mine, senderName, replyAuthor, onRetry, on
         ]}
       >
         {senderName ? (
-          <AppText variant="caption" style={{ color: colors.accent, fontWeight: '700', marginBottom: 2 }}>
-            {senderName}
-          </AppText>
+          <View style={{ marginBottom: 2 }}>
+            <VerifiedName name={senderName} verified={senderVerified} variant="caption" size={13} style={{ color: colors.accent, fontWeight: '700' }} />
+          </View>
         ) : null}
         {message.replyTo ? (
           <View style={[styles.quote, { backgroundColor: mine ? 'rgba(255,255,255,0.14)' : colors.surface, borderLeftColor: colors.accent }]}>
@@ -126,7 +147,7 @@ function MessageBubbleBase({ message, mine, senderName, replyAuthor, onRetry, on
           Not sent. Tap to retry.
         </AppText>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 

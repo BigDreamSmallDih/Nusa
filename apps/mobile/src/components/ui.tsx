@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   StyleSheet,
   Text,
@@ -17,6 +18,8 @@ import { font, radius, spacing, useTheme } from '../theme';
 import { tap } from '../utils/haptics';
 
 type TextVariant = keyof typeof font;
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export function AppText({
   variant = 'body',
@@ -69,20 +72,20 @@ export function Button({
     danger: { bg: colors.surface, fg: colors.danger, border: colors.danger },
   }[variant];
   const inactive = disabled || loading;
+  const scale = useRef(new Animated.Value(1)).current;
+  const spring = (to: number) => Animated.spring(scale, { toValue: to, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive }}
       onPress={() => {
         tap();
         onPress();
       }}
+      onPressIn={() => spring(0.96)}
+      onPressOut={() => spring(1)}
       disabled={inactive}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: palette.bg, borderColor: palette.border, opacity: inactive ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
-        style,
-      ]}
+      style={[styles.button, { backgroundColor: palette.bg, borderColor: palette.border, opacity: inactive ? 0.5 : 1, transform: [{ scale }] }, style]}
     >
       {loading ? (
         <ActivityIndicator color={palette.fg} />
@@ -92,7 +95,7 @@ export function Button({
           <Text style={[font.label, { color: palette.fg, fontSize: 16 }]}>{title}</Text>
         </>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

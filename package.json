@@ -17,5 +17,10 @@
     "server:dev": "npm run dev -w @nusa/server",
     "server:migrate": "npm run db:deploy -w @nusa/server",
     "mobile:start": "npm run start -w @nusa/mobile"
+  },
+  "overrides": {
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "expo-font": "~14.0.12"
   }
 }

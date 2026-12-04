@@ -9,6 +9,7 @@ import { Composer, type ReplyDraft } from '../../src/components/Composer';
 import { GlassSheet, MessageListSkeleton, type SheetAction } from '../../src/components/glass';
 import { ImageViewer } from '../../src/components/ImageViewer';
 import { MessageBubble } from '../../src/components/MessageBubble';
+import { VerifiedName } from '../../src/components/VerifiedBadge';
 import { AppText, EmptyState, Screen } from '../../src/components/ui';
 import { useAuth } from '../../src/features/auth/AuthContext';
 import { flattenMessages } from '../../src/features/chats/cache';
@@ -116,9 +117,7 @@ export default function ChatScreen() {
             <Pressable disabled={!isGroup} onPress={() => router.push(`/chat/info/${id}`)} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityRole={isGroup ? 'button' : 'header'}>
               {conv ? <Avatar name={title} url={peer?.avatarUrl} size={36} /> : null}
               <View style={{ marginLeft: spacing.sm }}>
-                <AppText variant="label" style={{ fontSize: 16 }} numberOfLines={1}>
-                  {title}
-                </AppText>
+                <VerifiedName name={title} verified={!isGroup && peer?.verified} style={{ fontSize: 16 }} />
                 {typingNames.length > 0 ? (
                   <AppText variant="caption" style={{ color: colors.accent }}>
                     {typingNames.join(', ')} typing…
@@ -169,7 +168,8 @@ export default function ChatScreen() {
               const older = messages[index + 1];
               // In groups, label the first message of a run from the same sender.
               const showName = isGroup && !mine && older?.senderId !== item.senderId;
-              const name = showName ? conv?.members.find((m) => m.user.id === item.senderId)?.user.displayName : undefined;
+              const sender = showName ? conv?.members.find((m) => m.user.id === item.senderId)?.user : undefined;
+              const name = sender?.displayName;
               // A day chip goes above the first message of each calendar day (the list is inverted, so "older" is index + 1).
               const showDay = !older || isDifferentDay(older.createdAt, item.createdAt);
               return (
@@ -187,6 +187,7 @@ export default function ChatScreen() {
                     message={item}
                     mine={mine}
                     senderName={name}
+                    senderVerified={sender?.verified}
                     replyAuthor={item.replyTo ? nameOf(item.replyTo.senderId) : undefined}
                     onRetry={onRetry}
                     onLongPress={onLongPress}

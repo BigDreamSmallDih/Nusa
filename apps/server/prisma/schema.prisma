@@ -35,6 +35,8 @@ model User {
   notifyMessages     Boolean  @default(true)
   notifyPreview      Boolean  @default(true)
   showReadReceipts   Boolean  @default(true)
+  /// Official account (blue check). Set by the server for emails listed in OFFICIAL_EMAILS.
+  verified           Boolean  @default(false)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

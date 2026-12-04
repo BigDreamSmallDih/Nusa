@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ConversationDTO, MessageDTO, UserDTO } from '@nusa/shared';
 import { filterConversations, MAX_PINNED, orderConversations, togglePin } from './list';
 
-const user = (id: string, name: string, username = id): UserDTO => ({ id, username, displayName: name, avatarUrl: null });
+const user = (id: string, name: string, username = id): UserDTO => ({ id, username, displayName: name, avatarUrl: null, verified: false });
 
 const last = (body: string): MessageDTO => ({
   id: 'm',

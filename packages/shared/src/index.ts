@@ -49,6 +49,8 @@ export interface UserDTO {
   displayName: string;
   /** Relative API path; requires the Authorization header. */
   avatarUrl: string | null;
+  /** True for official accounts (blue check). Only the server can set it. */
+  verified: boolean;
 }
 
 export interface MeDTO extends UserDTO {
@@ -180,3 +182,6 @@ export interface TypingUpdatePayload {
 export interface ConversationEventPayload {
   conversationId: string;
 }
+
+/** Where users reach the NUSA team (shown in Settings, Privacy and Terms). */
+export const SUPPORT_EMAIL = 'nusamessenger@gmail.com';
