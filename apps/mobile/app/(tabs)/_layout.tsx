@@ -1,12 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { TabBarBackground, useTabBarStyle } from '../../src/components/glass';
+import { useAuth } from '../../src/features/auth/AuthContext';
 import { useTheme } from '../../src/theme';
 import { tap } from '../../src/utils/haptics';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
   const tabBarStyle = useTabBarStyle();
+  const { status } = useAuth();
+  // The tabs need a signed-in user; never render them for any other state.
+  if (status !== 'ready') return null;
   return (
     <Tabs
       screenListeners={{ tabPress: () => tap() }}
