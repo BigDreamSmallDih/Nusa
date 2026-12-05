@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ALLOWED_UPLOAD_MIME, MAX_ATTACHMENTS_PER_MESSAGE, MAX_MESSAGE_LENGTH, MAX_UPLOAD_BYTES, type AttachmentDTO } from '@nusa/shared';
 import { ApiError } from '../services/api';
 import { uploadFile, type LocalFile } from '../services/upload';
@@ -47,8 +47,17 @@ export function Composer({
   const ready = pending.filter((p) => p.attachment).map((p) => p.attachment!);
   const canSend = !uploading && (text.trim().length > 0 || ready.length > 0);
 
+  const sendScale = useRef(new Animated.Value(canSend ? 1 : 0.9)).current;
+  useEffect(() => {
+    Animated.spring(sendScale, {
+      toValue: canSend ? 1 : 0.9,
+      useNativeDriver: true,
+      speed: 45,
+      bounciness: 8,
+    }).start();
+  }, [canSend, sendScale]);
+
   const upload = async (file: LocalFile, size?: number) => {
-    // Validate before spending bandwidth; the server enforces the same rules.
     if (size && size > MAX_UPLOAD_BYTES) {
       Alert.alert('File too large', `Files can be up to ${formatBytes(MAX_UPLOAD_BYTES)}.`);
       return;
@@ -118,14 +127,14 @@ export function Composer({
         <View style={[styles.replyBar, { backgroundColor: colors.surface, borderLeftColor: colors.accent }]}>
           <View style={{ flex: 1 }}>
             <AppText variant="caption" numberOfLines={1} style={{ color: colors.accent, fontWeight: '700' }}>
-              Replying to {reply.author}
+              {reply.author}
             </AppText>
             <AppText variant="caption" muted numberOfLines={1}>
               {reply.text}
             </AppText>
           </View>
           <Pressable onPress={onCancelReply} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cancel reply">
-            <Ionicons name="close" size={20} color={colors.textMuted} />
+            <Ionicons name="close-circle" size={20} color={colors.textMuted} />
           </Pressable>
         </View>
       ) : null}
@@ -133,7 +142,11 @@ export function Composer({
         <View style={styles.pendingRow}>
           {pending.map((p) => (
             <View key={p.key} style={[styles.chip, { backgroundColor: colors.surface, borderColor: p.error ? colors.danger : colors.border }]}>
-              <Ionicons name={p.error ? 'alert-circle' : p.attachment ? 'checkmark-circle' : 'cloud-upload-outline'} size={16} color={p.error ? colors.danger : p.attachment ? colors.success : colors.textMuted} />
+              <Ionicons
+                name={p.error ? 'alert-circle' : p.attachment ? 'checkmark-circle' : 'cloud-upload-outline'}
+                size={16}
+                color={p.error ? colors.danger : p.attachment ? colors.success : colors.textMuted}
+              />
               <AppText variant="caption" numberOfLines={1} style={{ maxWidth: 120, marginLeft: 4 }}>
                 {p.error ? p.error : p.attachment ? p.name : `${p.name} ${Math.round(p.progress * 100)}%`}
               </AppText>
@@ -146,7 +159,7 @@ export function Composer({
       ) : null}
       <View style={styles.row}>
         <Pressable onPress={attach} hitSlop={8} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Attach a file">
-          <Ionicons name="attach" size={26} color={colors.textMuted} />
+          <Ionicons name="add" size={28} color={colors.accent} />
         </Pressable>
         <TextInput
           value={text}
@@ -157,27 +170,54 @@ export function Composer({
           maxLength={MAX_MESSAGE_LENGTH}
           style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]}
         />
-        <Pressable
-          onPress={send}
-          disabled={!canSend}
-          style={[styles.send, { backgroundColor: canSend ? colors.primary : colors.surface, borderColor: canSend ? colors.rim : colors.border }]}
-          accessibilityRole="button"
-          accessibilityLabel="Send message"
-        >
-          <Ionicons name="arrow-up" size={22} color="#FFFFFF" />
-        </Pressable>
+        <Animated.View style={{ transform: [{ scale: sendScale }] }}>
+          <Pressable
+            onPress={send}
+            disabled={!canSend}
+            style={[
+              styles.send,
+              {
+                backgroundColor: canSend ? colors.primary : colors.surface,
+                borderColor: canSend ? colors.rim : colors.border,
+                opacity: canSend ? 1 : 0.6,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Send message"
+          >
+            <Ionicons name="arrow-up" size={20} color="#FFFFFF" />
+          </Pressable>
+        </Animated.View>
       </View>
     </Glass>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { marginHorizontal: spacing.sm, marginBottom: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
-  replyBar: { flexDirection: 'row', alignItems: 'center', borderLeftWidth: 3, borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 6, marginBottom: spacing.sm },
+  container: { marginHorizontal: spacing.sm, marginBottom: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 7 },
+  replyBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderLeftWidth: 3.5,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    marginBottom: spacing.sm,
+  },
   row: { flexDirection: 'row', alignItems: 'flex-end' },
-  iconButton: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, maxHeight: 120, minHeight: 44, borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: spacing.md, paddingTop: 11, paddingBottom: 11, fontSize: 16 },
-  send: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.sm },
+  iconButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', marginBottom: 1 },
+  input: {
+    flex: 1,
+    maxHeight: 120,
+    minHeight: 38,
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingTop: 9,
+    paddingBottom: 9,
+    fontSize: 16,
+  },
+  send: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.xs + 2, marginBottom: 1 },
   pendingRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.xs, paddingBottom: spacing.sm, gap: spacing.xs },
   chip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
 });

@@ -11,7 +11,7 @@ import { useAuth } from '../../src/features/auth/AuthContext';
 import { useConversations } from '../../src/features/chats/hooks';
 import { filterConversations, MAX_PINNED, orderConversations } from '../../src/features/chats/list';
 import { togglePinnedChat, usePinnedChats } from '../../src/features/chats/pins';
-import { radius, spacing, useTheme } from '../../src/theme';
+import { spacing, useTheme } from '../../src/theme';
 import { conversationTitle } from '../../src/utils/format';
 import { impact, warning } from '../../src/utils/haptics';
 
@@ -53,8 +53,14 @@ export default function ChatsScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable onPress={() => router.push('/chat/new-group')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Create a group" style={{ paddingHorizontal: spacing.md }}>
-              <Ionicons name="people-outline" size={24} color={colors.text} />
+            <Pressable
+              onPress={() => router.push('/chat/new-group')}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Create a group"
+              style={{ paddingHorizontal: spacing.md }}
+            >
+              <Ionicons name="create-outline" size={24} color={colors.accent} />
             </Pressable>
           ),
         }}
@@ -77,29 +83,49 @@ export default function ChatsScreen() {
           windowSize={9}
           ListHeaderComponent={
             (data?.length ?? 0) > 0 ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-                <Ionicons name="search" size={18} color={colors.textMuted} />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginHorizontal: spacing.lg,
+                  marginTop: spacing.xs,
+                  marginBottom: spacing.sm,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                }}
+              >
+                <Ionicons name="search" size={17} color={colors.textMuted} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Search chats"
+                  placeholder="Search"
                   placeholderTextColor={colors.textMuted}
                   autoCorrect={false}
                   returnKeyType="search"
                   accessibilityLabel="Search chats"
-                  style={{ flex: 1, minHeight: 44, marginLeft: spacing.sm, color: colors.text, fontSize: 16 }}
+                  style={{ flex: 1, minHeight: 38, marginLeft: spacing.sm, color: colors.text, fontSize: 16 }}
                 />
                 {query ? (
                   <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
-                    <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+                    <Ionicons name="close-circle" size={17} color={colors.textMuted} />
                   </Pressable>
                 ) : null}
               </View>
             ) : null
           }
           renderItem={({ item, index }) => (
-            <FadeIn delay={staggerDelay(index)} distance={10}>
-              <ChatListItem conversation={item} myId={myId} pinned={pinnedSet.has(item.id)} onPress={() => open(item.id)} onLongPress={() => openMenu(item)} />
+            <FadeIn delay={staggerDelay(index)} distance={8}>
+              <ChatListItem
+                conversation={item}
+                myId={myId}
+                pinned={pinnedSet.has(item.id)}
+                isLast={index === visible.length - 1}
+                onPress={() => open(item.id)}
+                onLongPress={() => openMenu(item)}
+              />
             </FadeIn>
           )}
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={colors.accent} />}

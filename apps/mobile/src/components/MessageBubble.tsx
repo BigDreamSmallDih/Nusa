@@ -50,6 +50,10 @@ function AttachmentView({ attachment, onMine, onOpenImage }: { attachment: Attac
 interface Props {
   message: LocalMessage;
   mine: boolean;
+  /** First message in a consecutive run from the same sender. */
+  isFirstInGroup?: boolean;
+  /** Last message in a consecutive run from the same sender (gets the WhatsApp iOS tail corner). */
+  isLastInGroup?: boolean;
   /** Shown above incoming messages in group chats. */
   senderName?: string;
   senderVerified?: boolean;
@@ -60,7 +64,18 @@ interface Props {
   onOpenImage: (attachment: AttachmentDTO) => void;
 }
 
-function MessageBubbleBase({ message, mine, senderName, senderVerified, replyAuthor, onRetry, onLongPress, onOpenImage }: Props) {
+function MessageBubbleBase({
+  message,
+  mine,
+  isFirstInGroup = true,
+  isLastInGroup = true,
+  senderName,
+  senderVerified,
+  replyAuthor,
+  onRetry,
+  onLongPress,
+  onOpenImage,
+}: Props) {
   const { colors } = useTheme();
   const bg = mine ? colors.bubbleMine : colors.bubbleTheirs;
   const fg = mine ? colors.bubbleMineText : colors.bubbleTheirsText;
@@ -72,7 +87,7 @@ function MessageBubbleBase({ message, mine, senderName, senderVerified, replyAut
   const fresh = useRef(message.status === 'sending' || Date.now() - Date.parse(message.createdAt) < 4000).current;
   const enter = useRef(new Animated.Value(fresh ? 0 : 1)).current;
   useEffect(() => {
-    if (fresh) Animated.spring(enter, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 6 }).start();
+    if (fresh) Animated.spring(enter, { toValue: 1, useNativeDriver: true, speed: 26, bounciness: 5 }).start();
   }, [enter, fresh]);
 
   return (
@@ -81,10 +96,12 @@ function MessageBubbleBase({ message, mine, senderName, senderVerified, replyAut
         styles.wrap,
         {
           alignItems: mine ? 'flex-end' : 'flex-start',
+          marginTop: isFirstInGroup ? 6 : 1.5,
+          marginBottom: isLastInGroup ? 2 : 1.5,
           opacity: enter,
           transform: [
-            { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
-            { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
+            { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) },
+            { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
           ],
         },
       ]}
@@ -95,16 +112,17 @@ function MessageBubbleBase({ message, mine, senderName, senderVerified, replyAut
           else if (image && !message.body) onOpenImage(image);
         }}
         onLongPress={sending ? undefined : () => onLongPress?.(message)}
-        delayLongPress={300}
+        delayLongPress={280}
         accessibilityHint="Long press for message options"
-        style={[
+        style={({ pressed }) => [
           styles.bubble,
           {
             backgroundColor: bg,
             borderColor: mine ? colors.rim : colors.border,
-            borderBottomRightRadius: mine ? 6 : radius.lg,
-            borderBottomLeftRadius: mine ? radius.lg : 6,
-            opacity: sending ? 0.85 : 1,
+            borderRadius: 18,
+            borderBottomRightRadius: mine && isLastInGroup ? 4 : 18,
+            borderBottomLeftRadius: !mine && isLastInGroup ? 4 : 18,
+            opacity: sending ? 0.85 : pressed ? 0.92 : 1,
           },
         ]}
       >
@@ -124,20 +142,20 @@ function MessageBubbleBase({ message, mine, senderName, senderVerified, replyAut
           </View>
         ) : null}
         {message.attachments.map((a) => (
-          <Pressable key={a.id} disabled={!a.isImage} onPress={() => onOpenImage(a)} onLongPress={() => onLongPress?.(message)} delayLongPress={300}>
+          <Pressable key={a.id} disabled={!a.isImage} onPress={() => onOpenImage(a)} onLongPress={() => onLongPress?.(message)} delayLongPress={280}>
             <AttachmentView attachment={a} onMine={mine} onOpenImage={onOpenImage} />
           </Pressable>
         ))}
         {message.body ? (
-          <AppText style={{ color: fg, marginTop: message.attachments.length ? spacing.xs : 0 }}>{message.body}</AppText>
+          <AppText style={{ color: fg, fontSize: 15.5, lineHeight: 21, marginTop: message.attachments.length ? spacing.xs : 0 }}>{message.body}</AppText>
         ) : null}
         <View style={styles.meta}>
-          <AppText variant="caption" style={{ color: fg, opacity: 0.7 }}>
+          <AppText variant="caption" style={{ color: fg, opacity: 0.68, fontSize: 11 }}>
             {formatClock(message.createdAt)}
           </AppText>
           {mine ? (
-            <View style={{ marginLeft: 4 }}>
-              <MessageStatusIcon status={message.status} onMine />
+            <View style={{ marginLeft: 3 }}>
+              <MessageStatusIcon status={message.status} size={13.5} onMine />
             </View>
           ) : null}
         </View>
@@ -154,10 +172,10 @@ function MessageBubbleBase({ message, mine, senderName, senderVerified, replyAut
 export const MessageBubble = memo(MessageBubbleBase);
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: spacing.md, marginVertical: 2 },
-  bubble: { maxWidth: '82%', borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  quote: { borderLeftWidth: 3, borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 4, marginBottom: spacing.xs },
+  wrap: { paddingHorizontal: spacing.md },
+  bubble: { maxWidth: '80%', borderWidth: 1, paddingHorizontal: 12, paddingTop: 7, paddingBottom: 6 },
+  quote: { borderLeftWidth: 3.5, borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 5, marginBottom: spacing.xs },
   meta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', marginTop: 2 },
-  image: { width: 220, height: 220, borderRadius: radius.md },
+  image: { width: 224, height: 224, borderRadius: 12 },
   file: { flexDirection: 'row', alignItems: 'center', minWidth: 180, paddingVertical: spacing.xs },
 });

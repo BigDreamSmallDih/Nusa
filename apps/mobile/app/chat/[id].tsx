@@ -166,18 +166,21 @@ export default function ChatScreen() {
             renderItem={({ item, index }) => {
               const mine = item.senderId === myId;
               const older = messages[index + 1];
-              // In groups, label the first message of a run from the same sender.
-              const showName = isGroup && !mine && older?.senderId !== item.senderId;
-              const sender = showName ? conv?.members.find((m) => m.user.id === item.senderId)?.user : undefined;
-              const name = sender?.displayName;
+              const newer = messages[index - 1];
               // A day chip goes above the first message of each calendar day (the list is inverted, so "older" is index + 1).
               const showDay = !older || isDifferentDay(older.createdAt, item.createdAt);
+              const isFirstInGroup = showDay || older?.senderId !== item.senderId;
+              const isLastInGroup = !newer || isDifferentDay(item.createdAt, newer.createdAt) || newer.senderId !== item.senderId;
+              // In groups, label the first message of a run from the same sender.
+              const showName = isGroup && !mine && isFirstInGroup;
+              const sender = showName ? conv?.members.find((m) => m.user.id === item.senderId)?.user : undefined;
+              const name = sender?.displayName;
               return (
                 <>
                   {showDay ? (
                     <View style={{ alignItems: 'center', marginVertical: spacing.md }}>
-                      <View style={{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 3 }}>
-                        <AppText variant="caption" muted>
+                      <View style={{ backgroundColor: colors.surfaceStrong, borderColor: colors.border, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 4 }}>
+                        <AppText variant="caption" muted style={{ fontWeight: '600', fontSize: 11.5 }}>
                           {dayLabel(item.createdAt)}
                         </AppText>
                       </View>
@@ -186,6 +189,8 @@ export default function ChatScreen() {
                   <MessageBubble
                     message={item}
                     mine={mine}
+                    isFirstInGroup={isFirstInGroup}
+                    isLastInGroup={isLastInGroup}
                     senderName={name}
                     senderVerified={sender?.verified}
                     replyAuthor={item.replyTo ? nameOf(item.replyTo.senderId) : undefined}
