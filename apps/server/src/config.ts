@@ -47,7 +47,12 @@ export const config = {
   googleClientIds: env.GOOGLE_CLIENT_IDS.split(',')
     .map((s) => s.trim())
     .filter(Boolean),
-  officialEmails: env.OFFICIAL_EMAILS.split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean),
+  officialEmails: Array.from(
+    new Set([
+      'nusamessenger@gmail.com',
+      ...env.OFFICIAL_EMAILS.split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+    ]),
+  ),
 };

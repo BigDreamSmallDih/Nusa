@@ -14,6 +14,7 @@ primary_region = 'iad'
   PORT = '4000'
   STORAGE_DIR = '/data/uploads'
   TRUST_PROXY = '1'
+  OFFICIAL_EMAILS = 'nusamessenger@gmail.com'
 
 [[mounts]]
   source = 'nusa_data'

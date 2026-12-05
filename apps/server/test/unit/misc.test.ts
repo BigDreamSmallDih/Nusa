@@ -4,6 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { directKey } from '../../src/lib/direct-key';
+import { isOfficialEmail } from '../../src/lib/official';
 import { isReservedUsername, isValidUsername } from '../../src/lib/username';
 import { LocalStorage } from '../../src/media/storage';
 import { sendBodySchema } from '../../src/messages/messages.schemas';
@@ -65,5 +66,14 @@ describe('LocalStorage', () => {
     const storage = new LocalStorage(dir);
     await expect(storage.put('../evil', Buffer.from('x'))).rejects.toThrow();
     expect(() => storage.stream('../../etc/passwd')).toThrow();
+  });
+});
+
+describe('isOfficialEmail', () => {
+  it('recognizes nusamessenger@gmail.com and configured OFFICIAL_EMAILS case-insensitively', () => {
+    expect(isOfficialEmail('nusamessenger@gmail.com')).toBe(true);
+    expect(isOfficialEmail(' NusaMessenger@Gmail.com ')).toBe(true);
+    expect(isOfficialEmail('boss@example.test')).toBe(true);
+    expect(isOfficialEmail('random@gmail.com')).toBe(false);
   });
 });

@@ -15,8 +15,8 @@ export const keys = {
   search: (q: string) => ['search', q] as const,
 };
 
-export function useConversations() {
-  return useQuery({ queryKey: keys.conversations, queryFn: () => api<ConversationDTO[]>('/conversations') });
+export function useConversations(enabled = true) {
+  return useQuery({ queryKey: keys.conversations, queryFn: () => api<ConversationDTO[]>('/conversations'), enabled });
 }
 
 export function useConversation(id: string) {

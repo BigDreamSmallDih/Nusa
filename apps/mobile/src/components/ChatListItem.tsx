@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { ConversationDTO } from '@nusa/shared';
 import { spacing, radius, useTheme } from '../theme';
 import { conversationTitle, formatListTime, messagePreview, peerOf } from '../utils/format';
 import { Avatar } from './Avatar';
 import { MessageStatusIcon } from './MessageStatusIcon';
+import { PressableScale } from './motion';
 import { AppText } from './ui';
 import { VerifiedBadge } from './VerifiedBadge';
 
@@ -13,65 +14,71 @@ interface Props {
   conversation: ConversationDTO;
   myId: string;
   pinned?: boolean;
+  isLast?: boolean;
   onPress: () => void;
   onLongPress?: () => void;
 }
 
-function ChatListItemBase({ conversation, myId, pinned, onPress, onLongPress }: Props) {
+function ChatListItemBase({ conversation, myId, pinned, isLast, onPress, onLongPress }: Props) {
   const { colors } = useTheme();
   const title = conversationTitle(conversation, myId);
   const last = conversation.lastMessage;
   const peer = peerOf(conversation, myId);
   const mine = last?.senderId === myId;
   const unread = conversation.unreadCount > 0;
-  const senderName = last && conversation.type === 'GROUP' && !mine ? conversation.members.find((m) => m.user.id === last.senderId)?.user.displayName.split(' ')[0] : null;
+  const senderName =
+    last && conversation.type === 'GROUP' && !mine
+      ? conversation.members.find((m) => m.user.id === last.senderId)?.user.displayName.split(' ')[0]
+      : null;
 
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.985}
       onPress={onPress}
       onLongPress={onLongPress}
-      delayLongPress={350}
+      delayLongPress={320}
       accessibilityRole="button"
       accessibilityHint="Long press for more options"
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: pressed ? colors.surfaceStrong : colors.surface, borderColor: unread ? colors.rim : colors.border },
-      ]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface }]}
     >
-      <Avatar name={title} url={peer?.avatarUrl} size={52} />
-      <View style={styles.body}>
-        <View style={styles.line}>
-          {pinned ? <Ionicons name="pin" size={13} color={colors.accent} style={{ marginRight: 4 }} /> : null}
-          <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1, fontSize: 16, fontWeight: unread ? '700' : '600' }}>
-            {title}
-          </AppText>
-          {peer?.verified ? <VerifiedBadge size={15} /> : null}
-          <View style={{ flex: 1 }} />
-          {conversation.lastMessageAt ? (
-            <AppText variant="caption" style={{ color: unread ? colors.accent : colors.textMuted }}>
-              {formatListTime(conversation.lastMessageAt)}
-            </AppText>
-          ) : null}
-        </View>
-        <View style={styles.line}>
-          {last && mine ? (
-            <View style={{ marginRight: spacing.xs }}>
-              <MessageStatusIcon status={last.status} />
-            </View>
-          ) : null}
-          <AppText numberOfLines={1} muted={!unread} style={{ flex: 1 }}>
-            {last ? `${senderName ? `${senderName}: ` : ''}${messagePreview(last)}` : 'No messages yet'}
-          </AppText>
-          {unread ? (
-            <View style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.rim }]}>
-              <AppText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700' }}>
-                {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+      <Avatar name={title} url={peer?.avatarUrl} size={54} />
+      <View style={styles.bodyWrap}>
+        <View style={styles.body}>
+          <View style={styles.topLine}>
+            <View style={styles.titleWrap}>
+              <AppText variant="label" numberOfLines={1} style={{ flexShrink: 1, fontSize: 16.5, fontWeight: '600' }}>
+                {title}
               </AppText>
+              {peer?.verified ? <VerifiedBadge size={15} /> : null}
             </View>
-          ) : null}
+            {conversation.lastMessageAt ? (
+              <AppText variant="caption" style={{ color: unread ? colors.accent : colors.textMuted, fontWeight: unread ? '600' : '400', marginLeft: spacing.sm }}>
+                {formatListTime(conversation.lastMessageAt)}
+              </AppText>
+            ) : null}
+          </View>
+          <View style={styles.bottomLine}>
+            {last && mine ? (
+              <View style={{ marginRight: 4, marginTop: 1 }}>
+                <MessageStatusIcon status={last.status} size={15} />
+              </View>
+            ) : null}
+            <AppText numberOfLines={1} muted={!unread} style={{ flex: 1, fontSize: 14.5, lineHeight: 20 }}>
+              {last ? `${senderName ? `${senderName}: ` : ''}${messagePreview(last)}` : 'No messages yet'}
+            </AppText>
+            {pinned ? <Ionicons name="pin" size={14} color={colors.textMuted} style={{ marginLeft: spacing.xs }} /> : null}
+            {unread ? (
+              <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+                <AppText variant="caption" style={{ color: colors.onPrimary, fontWeight: '700', fontSize: 11.5 }}>
+                  {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
         </View>
+        {!isLast ? <View style={[styles.hairline, { backgroundColor: colors.border }]} /> : null}
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -81,14 +88,21 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: spacing.lg,
-    marginVertical: 4,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
+    paddingLeft: spacing.lg,
   },
-  body: { flex: 1, marginLeft: spacing.md, gap: 3 },
-  line: { flexDirection: 'row', alignItems: 'center' },
-  badge: { minWidth: 22, height: 22, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.sm },
+  bodyWrap: { flex: 1, marginLeft: spacing.md },
+  body: { paddingVertical: 11, paddingRight: spacing.lg, gap: 3 },
+  topLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titleWrap: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  bottomLine: { flexDirection: 'row', alignItems: 'center' },
+  badge: {
+    minWidth: 21,
+    height: 21,
+    borderRadius: radius.pill,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: spacing.xs + 2,
+  },
+  hairline: { height: StyleSheet.hairlineWidth, width: '100%' },
 });
