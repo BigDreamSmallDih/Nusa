@@ -19,7 +19,7 @@ installCrashLog();
 /** Rendered by expo-router when a screen throws, instead of closing the app. Providers are gone here, so no theme. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
-    <View style={{ flex: 1, backgroundColor: '#00047D', padding: 24, justifyContent: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: '#18181B', padding: 24, justifyContent: 'center' }}>
       <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', marginBottom: 8 }}>NUSA hit a problem</Text>
       <ScrollView style={{ maxHeight: 260, marginBottom: 16 }}>
         <Text selectable style={{ color: 'rgba(255,255,255,0.8)' }}>

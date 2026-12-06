@@ -2,6 +2,10 @@ import type { Attachment, Message, Prisma, User } from '@prisma/client';
 import {
   isImageMime,
   REPLY_PREVIEW_LENGTH,
+  ACTIVITY_TTL_HOURS,
+  ACTIVITY_TYPES,
+  type ActivityDTO,
+  type ActivityType,
   type AttachmentDTO,
   type MeDTO,
   type MessageDTO,
@@ -31,6 +35,17 @@ export function toUserDTO(u: PublicUser): UserDTO {
   };
 }
 
+/** The user's current activity, or null if none is set or it has expired. */
+export function toActivityDTO(
+  u: Pick<User, 'activityType' | 'activityText' | 'activityAt'>,
+  now: number = Date.now(),
+): ActivityDTO | null {
+  if (!u.activityType || !u.activityAt) return null;
+  if (!(ACTIVITY_TYPES as readonly string[]).includes(u.activityType)) return null;
+  if (now - u.activityAt.getTime() > ACTIVITY_TTL_HOURS * 60 * 60 * 1000) return null;
+  return { type: u.activityType as ActivityType, text: u.activityText ?? '', updatedAt: u.activityAt.toISOString() };
+}
+
 export function toMeDTO(u: User): MeDTO {
   return {
     ...toUserDTO(u),
@@ -40,7 +55,10 @@ export function toMeDTO(u: User): MeDTO {
       notifyMessages: u.notifyMessages,
       notifyPreview: u.notifyPreview,
       showReadReceipts: u.showReadReceipts,
+      discoverable: u.discoverable,
+      showActivity: u.showActivity,
     },
+    activity: toActivityDTO(u),
   };
 }
 

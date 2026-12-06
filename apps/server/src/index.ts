@@ -1,12 +1,14 @@
 import http from 'node:http';
 import { createGoogleVerifier } from './auth/google';
 import { createApp } from './app';
+import { ensureOfficialChannel } from './channels/channels.service';
 import { config } from './config';
 import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
 import { attachSocketServer } from './sockets/socket';
 
 async function main() {
+  await ensureOfficialChannel();
   const app = createApp({ googleVerifier: createGoogleVerifier(config.googleClientIds) });
   const server = http.createServer(app);
   const io = attachSocketServer(server);

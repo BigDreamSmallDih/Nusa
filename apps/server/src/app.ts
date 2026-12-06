@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { authRouter } from './auth/auth.routes';
 import type { GoogleVerifier } from './auth/google';
+import { channelsRouter } from './channels/channels.routes';
 import { chatsRouter } from './chats/chats.routes';
 import { config } from './config';
 import { logger } from './lib/logger';
@@ -41,6 +42,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(requireAuth, apiLimiter);
   app.use('/users', usersRouter(storage));
   app.use('/conversations', chatsRouter);
+  app.use('/channels', channelsRouter);
   app.use('/media', mediaRouter(storage));
   app.use('/devices', devicesRouter);
 

@@ -9,6 +9,7 @@ import type { MeDTO } from '@nusa/shared';
 import { createApp } from '../src/app';
 import type { GoogleVerifier } from '../src/auth/google';
 import { unauthorized } from '../src/lib/errors';
+import { ensureOfficialChannel } from '../src/channels/channels.service';
 import { prisma } from '../src/lib/prisma';
 import { LocalStorage } from '../src/media/storage';
 import { hub } from '../src/sockets/hub';
@@ -32,6 +33,8 @@ export async function resetDb() {
   await prisma.$executeRawUnsafe(
     'TRUNCATE TABLE "RefreshToken","DeviceToken","Attachment","Message","ConversationMember","Conversation","User" RESTART IDENTITY CASCADE',
   );
+  // Truncating User cascades to channels; bring back the official one like a fresh server start would.
+  await ensureOfficialChannel();
 }
 
 export function buildApp(): Express {

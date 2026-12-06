@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, spacing, useTheme } from '../theme';
 import { impact } from '../utils/haptics';
@@ -10,35 +10,15 @@ import { AppText } from './ui';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Soft radial glow built from stacked translucent circles (no SVG, no blur pass, drawn once). */
-function Glow({ color, size, strength, style }: { color: string; size: number; strength: number; style: ViewStyle }) {
-  return (
-    <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
-      {Array.from({ length: 8 }, (_, i) => {
-        const s = size * (1 - i * 0.11);
-        return <View key={i} style={{ position: 'absolute', width: s, height: s, borderRadius: s / 2, backgroundColor: color, opacity: strength }} />;
-      })}
-    </View>
-  );
-}
-
 /**
- * The single full-screen backdrop for the whole app: navy gradient plus two glows.
- * It is mounted once in the root layout, so screens stay transparent and cheap to render.
+ * The single full-screen backdrop for the whole app. It is mounted once in the root layout,
+ * so screens stay transparent and cheap to render. One flat gradient, no extra layers.
  */
 export const GlassBackground = memo(function GlassBackground() {
-  const { colors, isDark, effects } = useTheme();
-  const { width } = useWindowDimensions();
-  const strength = isDark ? 0.05 : 0.07;
+  const { colors, effects } = useTheme();
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
-      <LinearGradient colors={colors.gradient} style={StyleSheet.absoluteFill} />
-      {effects ? (
-        <>
-          <Glow color={colors.glow} size={width * 1.2} strength={strength} style={{ top: -width * 0.45, right: -width * 0.45 }} />
-          <Glow color={colors.glow} size={width} strength={strength * 0.8} style={{ bottom: -width * 0.3, left: -width * 0.5 }} />
-        </>
-      ) : null}
+      {effects ? <LinearGradient colors={colors.gradient} style={StyleSheet.absoluteFill} /> : null}
     </View>
   );
 });
@@ -70,7 +50,7 @@ export function Glass({ children, style, blur = false, strong = false, intensity
       {effects && blur && Platform.OS === 'ios' ? (
         <BlurView pointerEvents="none" tint={isDark ? 'dark' : 'light'} intensity={intensity} style={StyleSheet.absoluteFill} />
       ) : null}
-      {effects ? (
+      {effects && (blur || strong) ? (
         <LinearGradient
           pointerEvents="none"
           colors={[colors.rim, 'transparent']}
@@ -204,7 +184,7 @@ export function GlassSheet({ visible, title, actions, onClose }: { visible: bool
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,1,30,0.55)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheetWrap: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.md },
   sheetRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md + 2 },
 });

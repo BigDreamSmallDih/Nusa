@@ -18,10 +18,11 @@ import { radius, spacing, useTheme, type ThemeMode } from '../../src/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-function IconBadge({ icon, bg }: { icon: IconName; bg: string }) {
+function IconBadge({ icon }: { icon: IconName }) {
+  const { colors } = useTheme();
   return (
-    <View style={[styles.iconBadge, { backgroundColor: bg }]}>
-      <Ionicons name={icon} size={17} color="#FFFFFF" />
+    <View style={[styles.iconBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Ionicons name={icon} size={17} color={colors.text} />
     </View>
   );
 }
@@ -33,14 +34,12 @@ function InsetDivider() {
 
 function ToggleRow({
   icon,
-  iconBg,
   title,
   description,
   value,
   onChange,
 }: {
   icon: IconName;
-  iconBg: string;
   title: string;
   description?: string;
   value: boolean;
@@ -49,7 +48,7 @@ function ToggleRow({
   const { colors } = useTheme();
   return (
     <View style={styles.row}>
-      <IconBadge icon={icon} bg={iconBg} />
+      <IconBadge icon={icon} />
       <View style={{ flex: 1, marginLeft: spacing.md, paddingRight: spacing.md }}>
         <AppText style={{ fontSize: 16 }}>{title}</AppText>
         {description ? (
@@ -65,13 +64,13 @@ function ToggleRow({
           onChange(v);
         }}
         trackColor={{ true: colors.primary, false: colors.surface }}
-        thumbColor="#FFFFFF"
+        thumbColor={value ? colors.onPrimary : colors.textMuted}
       />
     </View>
   );
 }
 
-function LinkRow({ icon, iconBg, title, onPress }: { icon: IconName; iconBg: string; title: string; onPress: () => void }) {
+function LinkRow({ icon, title, onPress }: { icon: IconName; title: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -82,7 +81,7 @@ function LinkRow({ icon, iconBg, title, onPress }: { icon: IconName; iconBg: str
       }}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surface : 'transparent' }]}
     >
-      <IconBadge icon={icon} bg={iconBg} />
+      <IconBadge icon={icon} />
       <AppText style={{ flex: 1, marginLeft: spacing.md, fontSize: 16 }}>{title}</AppText>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
     </Pressable>
@@ -175,21 +174,21 @@ export default function SettingsScreen() {
         </View>
 
         <Glass rounded={radius.lg} style={[styles.group, { marginTop: spacing.md }]}>
-          <ToggleRow icon="sparkles" iconBg="#5856D6" title="Glass effects" description="Blur and glow. Turn off on slower phones to save battery." value={effects} onChange={setEffects} />
+          <ToggleRow icon="sparkles" title="Glass effects" description="Background shading and blur. Turn off on slower phones to save battery." value={effects} onChange={setEffects} />
           <InsetDivider />
-          <ToggleRow icon="phone-portrait-outline" iconBg="#007AFF" title="Haptic feedback" description="Small vibrations when you tap, send and long-press." value={haptics} onChange={setHaptics} />
+          <ToggleRow icon="phone-portrait-outline" title="Haptic feedback" description="Small vibrations when you tap, send and long-press." value={haptics} onChange={setHaptics} />
         </Glass>
 
         <SectionHeader title="Notifications" />
         <Glass rounded={radius.lg} style={styles.group}>
-          <ToggleRow icon="notifications" iconBg="#FF3B30" title="Message notifications" value={user.settings.notifyMessages} onChange={(v) => void update({ notifyMessages: v })} />
+          <ToggleRow icon="notifications" title="Message notifications" value={user.settings.notifyMessages} onChange={(v) => void update({ notifyMessages: v })} />
           <InsetDivider />
-          <ToggleRow icon="eye-outline" iconBg="#FF9500" title="Show message previews" description="When off, notifications only say “New message”." value={user.settings.notifyPreview} onChange={(v) => void update({ notifyPreview: v })} />
+          <ToggleRow icon="eye-outline" title="Show message previews" description="When off, notifications only say “New message”." value={user.settings.notifyPreview} onChange={(v) => void update({ notifyPreview: v })} />
         </Glass>
 
         <SectionHeader title="Privacy" />
         <Glass rounded={radius.lg} style={styles.group}>
-          <ToggleRow icon="checkmark-done" iconBg="#34C759" title="Read receipts" description="If you turn this off, others won’t see when you read their messages." value={user.settings.showReadReceipts} onChange={(v) => void update({ showReadReceipts: v })} />
+          <ToggleRow icon="checkmark-done" title="Read receipts" description="If you turn this off, others won’t see when you read their messages." value={user.settings.showReadReceipts} onChange={(v) => void update({ showReadReceipts: v })} />
         </Glass>
 
         <SectionHeader title="Storage" />
@@ -208,13 +207,13 @@ export default function SettingsScreen() {
 
         <SectionHeader title="About" />
         <Glass rounded={radius.lg} style={styles.group}>
-          <LinkRow icon="information-circle" iconBg="#5AC8FA" title="About NUSA" onPress={() => router.push('/about')} />
+          <LinkRow icon="information-circle" title="About NUSA" onPress={() => router.push('/about')} />
           <InsetDivider />
-          <LinkRow icon="shield-checkmark" iconBg="#34C759" title="Privacy Policy" onPress={() => router.push('/legal/privacy')} />
+          <LinkRow icon="shield-checkmark" title="Privacy Policy" onPress={() => router.push('/legal/privacy')} />
           <InsetDivider />
-          <LinkRow icon="document-text" iconBg="#8E8E93" title="Terms of Service" onPress={() => router.push('/legal/terms')} />
+          <LinkRow icon="document-text" title="Terms of Service" onPress={() => router.push('/legal/terms')} />
           <InsetDivider />
-          <LinkRow icon="mail" iconBg="#007AFF" title="Contact support" onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=NUSA%20support`)} />
+          <LinkRow icon="mail" title="Contact support" onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=NUSA%20support`)} />
         </Glass>
         <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
           <AppText muted>NUSA {Constants.expoConfig?.version ?? ''} · Connect Beyond Boundaries.</AppText>
@@ -231,7 +230,7 @@ const styles = StyleSheet.create({
   profile: { flexDirection: 'row', alignItems: 'center', padding: spacing.md + 2, marginHorizontal: spacing.lg },
   group: { marginHorizontal: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md + 2, paddingVertical: 11 },
-  iconBadge: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  iconBadge: { width: 30, height: 30, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   segment: { flexDirection: 'row', marginHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, padding: 3 },
   segmentItem: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.pill },
 });

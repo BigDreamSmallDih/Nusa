@@ -38,3 +38,11 @@ export const searchLimiter = rateLimit({
   limit: 40,
   keyGenerator: (req: Request) => req.userId ?? req.ip ?? 'unknown',
 });
+
+/** Guessing one-time find codes is a brute-force target, so keep it very tight. */
+export const findCodeLimiter = rateLimit({
+  ...handler,
+  windowMs: 60 * 1000,
+  limit: config.isTest ? 100_000 : 10,
+  keyGenerator: (req: Request) => req.userId ?? req.ip ?? 'unknown',
+});

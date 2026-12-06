@@ -30,7 +30,7 @@ export default function AboutScreen() {
     <Screen edges={['bottom']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxl }}>
         <FadeIn style={{ alignItems: 'center', marginVertical: spacing.xl }}>
-          <Image source={LOGO} style={{ width: 200, height: 66 }} resizeMode="contain" accessibilityLabel="NUSA" />
+          <Image source={LOGO} style={{ width: 200, height: 66, tintColor: colors.text }} resizeMode="contain" accessibilityLabel="NUSA" />
           <AppText muted style={{ marginTop: spacing.md }}>
             {APP_TAGLINE}
           </AppText>

@@ -87,3 +87,25 @@ export async function notifyNewMessage(input: {
 
   await sender.send(messages);
 }
+
+/** Push notification for a new channel post. Followers who turned message notifications off are skipped. */
+export async function notifyChannelPost(input: {
+  recipientIds: string[];
+  channelId: string;
+  channelName: string;
+  body: string;
+}): Promise<void> {
+  if (input.recipientIds.length === 0) return;
+  const recipients = await prisma.user.findMany({
+    where: { id: { in: input.recipientIds }, notifyMessages: true },
+    select: { deviceTokens: { select: { token: true } } },
+  });
+  const body = input.body.trim().slice(0, 140);
+  const messages: PushMessage[] = [];
+  for (const r of recipients) {
+    for (const { token } of r.deviceTokens) {
+      messages.push({ to: token, title: input.channelName, body, data: { channelId: input.channelId } });
+    }
+  }
+  await sender.send(messages);
+}
