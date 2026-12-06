@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { TabBarBackground, useTabBarStyle } from '../../src/components/glass';
 import { useAuth } from '../../src/features/auth/AuthContext';
+import { useChannels } from '../../src/features/channels/hooks';
 import { useConversations } from '../../src/features/chats/hooks';
 import { useTheme } from '../../src/theme';
 import { tap } from '../../src/utils/haptics';
@@ -12,6 +13,8 @@ export default function TabsLayout() {
   const { status } = useAuth();
   const { data: conversations } = useConversations(status === 'ready');
   const totalUnread = (conversations ?? []).reduce((sum, c) => sum + (c.unreadCount > 0 ? 1 : 0), 0);
+  const { data: channels } = useChannels(status === 'ready');
+  const channelUnread = (channels ?? []).reduce((sum, c) => sum + (c.unreadCount > 0 ? 1 : 0), 0);
 
   if (status !== 'ready') return null;
   return (
@@ -39,6 +42,15 @@ export default function TabsLayout() {
           tabBarBadge: totalUnread > 0 ? (totalUnread > 99 ? '99+' : totalUnread) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.primary, color: colors.onPrimary, fontSize: 11, fontWeight: '700' },
           tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="channels"
+        options={{
+          title: 'Channels',
+          tabBarBadge: channelUnread > 0 ? (channelUnread > 99 ? '99+' : channelUnread) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.primary, color: colors.onPrimary, fontSize: 11, fontWeight: '700' },
+          tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'megaphone' : 'megaphone-outline'} size={size} color={color} />,
         }}
       />
       <Tabs.Screen

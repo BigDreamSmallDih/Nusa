@@ -186,9 +186,11 @@ export default function SettingsScreen() {
           <ToggleRow icon="eye-outline" title="Show message previews" description="When off, notifications only say “New message”." value={user.settings.notifyPreview} onChange={(v) => void update({ notifyPreview: v })} />
         </Glass>
 
-        <SectionHeader title="Privacy" />
+        <SectionHeader title="Privacy and activity" />
         <Glass rounded={radius.lg} style={styles.group}>
-          <ToggleRow icon="checkmark-done" title="Read receipts" description="If you turn this off, others won’t see when you read their messages." value={user.settings.showReadReceipts} onChange={(v) => void update({ showReadReceipts: v })} />
+          <LinkRow icon="lock-closed-outline" title="Privacy" onPress={() => router.push('/privacy')} />
+          <InsetDivider />
+          <LinkRow icon="pulse-outline" title="Activity" onPress={() => router.push('/activity')} />
         </Glass>
 
         <SectionHeader title="Storage" />

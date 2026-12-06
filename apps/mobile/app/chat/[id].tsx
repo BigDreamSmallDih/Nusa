@@ -114,7 +114,7 @@ export default function ChatScreen() {
       <Stack.Screen
         options={{
           headerTitle: () => (
-            <Pressable disabled={!isGroup} onPress={() => router.push(`/chat/info/${id}`)} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityRole={isGroup ? 'button' : 'header'}>
+            <Pressable disabled={!isGroup && !peer} onPress={() => (isGroup ? router.push(`/chat/info/${id}`) : peer && router.push(`/user/${peer.id}`))} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityRole="button">
               {conv ? <Avatar name={title} url={peer?.avatarUrl} size={36} /> : null}
               <View style={{ marginLeft: spacing.sm }}>
                 <VerifiedName name={title} verified={!isGroup && peer?.verified} style={{ fontSize: 16 }} />

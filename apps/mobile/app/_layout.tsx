@@ -101,6 +101,11 @@ function Gate() {
         <Stack.Screen name="chat/info/[id]" options={{ title: 'Group info' }} />
         <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
         <Stack.Screen name="about" options={{ title: 'About NUSA' }} />
+        <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
+        <Stack.Screen name="activity" options={{ title: 'Activity' }} />
+        <Stack.Screen name="channel/[id]" options={{ title: '' }} />
+        <Stack.Screen name="channel/new" options={{ title: 'New channel' }} />
+        <Stack.Screen name="user/[id]" options={{ title: '' }} />
         <Stack.Screen name="legal/privacy" options={{ title: 'Privacy Policy' }} />
         <Stack.Screen name="legal/terms" options={{ title: 'Terms of Service' }} />
       </Stack>

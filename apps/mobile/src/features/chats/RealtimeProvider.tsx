@@ -13,6 +13,7 @@ import {
 import { api } from '../../services/api';
 import { connectSocket, disconnectSocket } from '../../services/socket';
 import { useAuth } from '../auth/AuthContext';
+import { channelKeys } from '../channels/hooks';
 import { upsertMessage, type MessagesData } from './cache';
 import { keys } from './hooks';
 
@@ -70,6 +71,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       typing.current.set(p.conversationId, perConv);
       bump((n) => n + 1);
     };
+    const onChannelPost = (p: { channelId: string }) => {
+      void qc.invalidateQueries({ queryKey: channelKeys.list });
+      void qc.invalidateQueries({ queryKey: channelKeys.posts(p.channelId) });
+      void qc.invalidateQueries({ queryKey: channelKeys.one(p.channelId) });
+    };
     // After a reconnect, anything may have changed while we were away.
     const onConnect = () => void qc.invalidateQueries();
 
@@ -78,6 +84,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     socket.on(SocketEvents.ConversationUpdated, onConversationUpdated);
     socket.on(SocketEvents.ConversationRemoved, onConversationRemoved);
     socket.on(SocketEvents.TypingUpdate, onTyping);
+    socket.on(SocketEvents.ChannelPost, onChannelPost);
     socket.on('connect', onConnect);
 
     const appState = AppState.addEventListener('change', (s) => {
@@ -97,8 +104,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status !== 'ready') return;
     const open = (data: unknown) => {
-      const id = (data as { conversationId?: unknown } | null)?.conversationId;
-      if (typeof id === 'string') router.push(`/chat/${id}`);
+      const payload = data as { conversationId?: unknown; channelId?: unknown } | null;
+      if (typeof payload?.conversationId === 'string') router.push(`/chat/${payload.conversationId}`);
+      else if (typeof payload?.channelId === 'string') router.push(`/channel/${payload.channelId}`);
     };
     const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data));
     return () => sub.remove();
