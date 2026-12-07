@@ -149,7 +149,7 @@ export default function LoginScreen() {
               <AppText variant="caption" onPress={() => router.push('/legal/privacy')} style={{ color: colors.accent, textDecorationLine: 'underline' }}>
                 Privacy Policy
               </AppText>
-              . Messages are protected in transit with TLS; they are not end-to-end encrypted.
+              . Text messages in one-to-one chats are end-to-end encrypted; groups, channels and files are protected in transit only.
             </AppText>
 
             {DEV_LOGIN_ENABLED ? <DevLogin /> : null}

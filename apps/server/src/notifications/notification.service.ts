@@ -1,3 +1,4 @@
+import { isEncryptedBody } from '@nusa/shared';
 import { config } from '../config';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
@@ -70,7 +71,14 @@ export async function notifyNewMessage(input: {
     select: { id: true, notifyPreview: true, deviceTokens: { select: { token: true } } },
   });
 
-  const preview = input.body?.trim() ? input.body.trim().slice(0, 140) : input.hasAttachment ? 'Sent an attachment' : '';
+  // The server cannot read encrypted messages, so their notifications never carry a text preview.
+  const preview = isEncryptedBody(input.body)
+    ? 'Sent a message'
+    : input.body?.trim()
+      ? input.body.trim().slice(0, 140)
+      : input.hasAttachment
+        ? 'Sent an attachment'
+        : '';
   const title = input.conversationTitle ?? input.senderName;
   const messages: PushMessage[] = [];
 
@@ -107,5 +115,20 @@ export async function notifyChannelPost(input: {
       messages.push({ to: token, title: input.channelName, body, data: { channelId: input.channelId } });
     }
   }
+  await sender.send(messages);
+}
+
+/** Push for a call that is ringing while the callee's phone is not connected. */
+export async function notifyIncomingCall(input: { recipientId: string; callerName: string }): Promise<void> {
+  const recipient = await prisma.user.findUnique({
+    where: { id: input.recipientId },
+    select: { deviceTokens: { select: { token: true } } },
+  });
+  const messages: PushMessage[] = (recipient?.deviceTokens ?? []).map(({ token }) => ({
+    to: token,
+    title: 'Incoming call',
+    body: `${input.callerName} is calling you on NUSA`,
+    data: { type: 'call' },
+  }));
   await sender.send(messages);
 }

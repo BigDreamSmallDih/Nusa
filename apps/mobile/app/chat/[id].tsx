@@ -12,6 +12,8 @@ import { MessageBubble } from '../../src/components/MessageBubble';
 import { VerifiedName } from '../../src/components/VerifiedBadge';
 import { AppText, EmptyState, Screen } from '../../src/components/ui';
 import { useAuth } from '../../src/features/auth/AuthContext';
+import { useCall } from '../../src/features/calls/CallProvider';
+import { usePeerEncryption } from '../../src/features/e2ee/usePeerEncryption';
 import { flattenMessages } from '../../src/features/chats/cache';
 import { markConversationRead, useConversation, useMessages, useSendMessage } from '../../src/features/chats/hooks';
 import { useRealtime } from '../../src/features/chats/RealtimeProvider';
@@ -38,6 +40,8 @@ export default function ChatScreen() {
   const title = conv ? conversationTitle(conv, myId) : '';
   const peer = conv ? peerOf(conv, myId) : null;
   const isGroup = conv?.type === 'GROUP';
+  const { startCall, phase: callPhase } = useCall();
+  const encrypted = usePeerEncryption(peer?.id);
   const typingNames = typingIn(id)
     .map((uid) => conv?.members.find((m) => m.user.id === uid)?.user.displayName.split(' ')[0])
     .filter(Boolean);
@@ -126,6 +130,10 @@ export default function ChatScreen() {
                   <AppText variant="caption" muted>
                     {conv?.members.length} members
                   </AppText>
+                ) : encrypted ? (
+                  <AppText variant="caption" muted>
+                    <Ionicons name="lock-closed" size={10} color={colors.textMuted} /> End-to-end encrypted
+                  </AppText>
                 ) : null}
               </View>
             </Pressable>
@@ -134,6 +142,10 @@ export default function ChatScreen() {
             isGroup ? (
               <Pressable onPress={() => router.push(`/chat/info/${id}`)} hitSlop={10} accessibilityLabel="Group info">
                 <Ionicons name="information-circle-outline" size={24} color={colors.text} />
+              </Pressable>
+            ) : peer ? (
+              <Pressable disabled={callPhase !== 'idle'} onPress={() => startCall(peer)} hitSlop={10} accessibilityLabel="Voice call" accessibilityRole="button" style={{ opacity: callPhase !== 'idle' ? 0.4 : 1 }}>
+                <Ionicons name="call-outline" size={23} color={colors.text} />
               </Pressable>
             ) : null,
         }}
@@ -152,7 +164,24 @@ export default function ChatScreen() {
             onEndReached={() => {
               if (messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage) void messagesQuery.fetchNextPage();
             }}
-            ListFooterComponent={messagesQuery.isFetchingNextPage ? <ActivityIndicator color={colors.accent} style={{ margin: spacing.md }} /> : null}
+            ListFooterComponent={
+              <View>
+                {messagesQuery.isFetchingNextPage ? <ActivityIndicator color={colors.accent} style={{ margin: spacing.md }} /> : null}
+                {!isGroup && conv && encrypted !== undefined ? (
+                  // The list is inverted, so the footer sits above the oldest message.
+                  <View style={{ alignItems: 'center', marginHorizontal: spacing.xl, marginVertical: spacing.md }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceStrong, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: spacing.md }}>
+                      <Ionicons name={encrypted ? 'lock-closed' : 'lock-open-outline'} size={16} color={colors.textMuted} style={{ marginRight: spacing.sm }} />
+                      <AppText variant="caption" muted style={{ flex: 1 }}>
+                        {encrypted
+                          ? 'Messages in this chat are end-to-end encrypted. Only you and this person can read them. Photos and files are not encrypted.'
+                          : 'This chat is not end-to-end encrypted yet: it starts once both of you are on the latest version of NUSA.'}
+                      </AppText>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            }
             contentContainerStyle={{ paddingVertical: spacing.sm }}
             initialNumToRender={15}
             windowSize={9}

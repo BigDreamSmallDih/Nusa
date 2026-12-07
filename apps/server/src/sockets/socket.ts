@@ -1,6 +1,6 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server, type Socket } from 'socket.io';
-import { ZodError } from 'zod';
+import { ZodError, z } from 'zod';
 import { SocketEvents, type TypingUpdatePayload } from '@nusa/shared';
 import { AppError } from '../lib/errors';
 import { logger } from '../lib/logger';
@@ -9,6 +9,7 @@ import { TokenBucket } from '../lib/rate-bucket';
 import { verifyAccessToken } from '../lib/tokens';
 import { conversationIdSchema, socketSendSchema } from '../messages/messages.schemas';
 import { markAllDelivered, markRead, requireMember, sendMessage } from '../messages/messages.service';
+import { acceptCall, endCall, inviteCall, onUserConnected, onUserDisconnected, rejectCall, relaySignal } from '../calls/calls.service';
 import { hub } from './hub';
 
 type Ack = (response: unknown) => void;
@@ -57,6 +58,7 @@ export function attachSocketServer(httpServer: HttpServer): Server {
 
     socket.join(`user:${userId}`);
     hub.userConnected(userId);
+    onUserConnected(userId);
     markAllDelivered(userId).catch((err) => logger.warn({ err }, 'markAllDelivered failed'));
 
     socket.on(SocketEvents.SendMessage, (payload: unknown, ack?: unknown) => {
@@ -93,7 +95,40 @@ export function attachSocketServer(httpServer: HttpServer): Server {
       })();
     });
 
-    socket.on('disconnect', () => hub.userDisconnected(userId));
+    // ---- voice calls -----------------------------------------------------------
+    const callBucket = new TokenBucket(5, 0.2);
+    const signalBucket = new TokenBucket(60, 30);
+    const callIdSchema = z.object({ callId: z.string().min(1).max(64) });
+
+    socket.on(SocketEvents.CallInvite, (payload: unknown, ack?: unknown) => {
+      void respond(ack, async () => {
+        if (!callBucket.take()) throw new AppError(429, 'rate_limited', 'You are calling too often');
+        const { userId: calleeId } = z.object({ userId: z.string().min(1).max(64) }).parse(payload);
+        return inviteCall(userId, calleeId);
+      });
+    });
+    socket.on(SocketEvents.CallAccept, (payload: unknown, ack?: unknown) => {
+      void respond(ack, async () => acceptCall(userId, callIdSchema.parse(payload).callId));
+    });
+    socket.on(SocketEvents.CallReject, (payload: unknown, ack?: unknown) => {
+      void respond(ack, async () => rejectCall(userId, callIdSchema.parse(payload).callId));
+    });
+    socket.on(SocketEvents.CallEnd, (payload: unknown, ack?: unknown) => {
+      void respond(ack, async () => endCall(userId, callIdSchema.parse(payload).callId));
+    });
+    socket.on(SocketEvents.CallSignal, (payload: unknown, ack?: unknown) => {
+      void respond(ack, async () => {
+        if (!signalBucket.take()) throw new AppError(429, 'rate_limited', 'Too many call signals');
+        const { callId, data } = z.object({ callId: z.string().min(1).max(64), data: z.unknown() }).parse(payload);
+        relaySignal(userId, callId, data);
+        return null;
+      });
+    });
+
+    socket.on('disconnect', () => {
+      hub.userDisconnected(userId);
+      onUserDisconnected(userId);
+    });
   });
 
   return io;

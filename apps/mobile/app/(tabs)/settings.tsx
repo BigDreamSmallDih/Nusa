@@ -220,7 +220,7 @@ export default function SettingsScreen() {
         <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.md }}>
           <AppText muted>NUSA {Constants.expoConfig?.version ?? ''} · Connect Beyond Boundaries.</AppText>
           <AppText variant="caption" muted style={{ marginTop: spacing.xs }}>
-            Messages are encrypted in transit (HTTPS/TLS) but are not end-to-end encrypted.
+            One-to-one text messages are end-to-end encrypted. Groups, channels, photos and files are encrypted in transit (HTTPS/TLS) only.
           </AppText>
         </View>
       </ScrollView>

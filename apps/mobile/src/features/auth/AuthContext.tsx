@@ -6,6 +6,7 @@ import { ApiError, api, setSessionLostHandler } from '../../services/api';
 import { registerForPush, unregisterPush } from '../../services/push';
 import { disconnectSocket } from '../../services/socket';
 import * as tokenStore from '../../services/tokenStore';
+import { clearKeys, initKeys } from '../e2ee/keys';
 
 export type AuthStatus = 'loading' | 'error' | 'signedOut' | 'needsProfile' | 'ready';
 
@@ -44,7 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('signedOut');
         return;
       }
-      apply(await api<MeDTO>('/users/me'));
+      const me = await api<MeDTO>('/users/me');
+      await initKeys(me.id);
+      apply(me);
     } catch (err) {
       // A rejected session means sign in again; anything else (offline, server down) can be retried.
       if (err instanceof ApiError && err.status === 401) setStatus('signedOut');
@@ -59,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setSessionLostHandler(() => {
       disconnectSocket();
+      clearKeys();
       qc.clear();
       setUserState(null);
       setStatus('signedOut');
@@ -74,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (res: AuthResponse) => {
       await tokenStore.saveTokens(res);
       qc.clear();
+      await initKeys(res.user.id);
       apply(res.user);
     },
     [apply, qc],
@@ -97,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     disconnectSocket();
     await tokenStore.clearTokens();
+    clearKeys();
     qc.clear();
     setUserState(null);
     setStatus('signedOut');

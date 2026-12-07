@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import type { ComponentProps } from 'react';
 import { Avatar } from '../../src/components/Avatar';
-import { Glass } from '../../src/components/glass';
+import { Glass, ProfileSkeleton } from '../../src/components/glass';
 import { FadeIn } from '../../src/components/motion';
 import { AppText, Button, EmptyState, Screen } from '../../src/components/ui';
 import { VerifiedName } from '../../src/components/VerifiedBadge';
 import { useAuth } from '../../src/features/auth/AuthContext';
+import { useCall } from '../../src/features/calls/CallProvider';
 import { useStartDirectChat } from '../../src/features/chats/hooks';
 import { ACTIVITY_META, useProfile } from '../../src/features/profile/hooks';
 import { ApiError } from '../../src/services/api';
@@ -20,8 +21,9 @@ export default function UserProfileScreen() {
   const { user: me } = useAuth();
   const profile = useProfile(id);
   const start = useStartDirectChat();
+  const { startCall } = useCall();
 
-  if (profile.isLoading) return <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.xxl }} />;
+  if (profile.isLoading) return <ProfileSkeleton />;
   const p = profile.data;
   if (!p) return <EmptyState icon="person-outline" title="Profile not found" message="This person may have left NUSA." />;
 
@@ -78,6 +80,19 @@ export default function UserProfileScreen() {
         {!isMe ? (
           <FadeIn delay={160} style={{ alignSelf: 'stretch', marginTop: spacing.lg }}>
             <Button title="Message" icon="chatbubble-outline" onPress={message} loading={start.isPending} />
+            <Button
+              title="Voice call"
+              icon="call-outline"
+              variant="secondary"
+              style={{ marginTop: spacing.md }}
+              onPress={() =>
+                start.mutate(p.user.id, {
+                  // Calls are only allowed between people who already have a chat, so make sure one exists.
+                  onSuccess: () => startCall(p.user),
+                  onError: (err) => Alert.alert('Could not start the call', err instanceof ApiError ? err.message : 'Please try again.'),
+                })
+              }
+            />
           </FadeIn>
         ) : null}
       </ScrollView>

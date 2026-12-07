@@ -97,26 +97,42 @@ export function TabBarBackground() {
 
 const PULSE = Easing.inOut(Easing.quad);
 
+// One pulse drives every placeholder on screen, so a list of skeleton rows costs a single animation, not dozens.
+const pulse = new Animated.Value(0.4);
+let pulseUsers = 0;
+let pulseLoop: Animated.CompositeAnimation | null = null;
+
+function usePulse() {
+  useEffect(() => {
+    if (pulseUsers++ === 0) {
+      pulseLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, { toValue: 0.9, duration: 800, easing: PULSE, useNativeDriver: true }),
+          Animated.timing(pulse, { toValue: 0.4, duration: 800, easing: PULSE, useNativeDriver: true }),
+        ]),
+      );
+      pulseLoop.start();
+    }
+    return () => {
+      if (--pulseUsers === 0) {
+        pulseLoop?.stop();
+        pulseLoop = null;
+      }
+    };
+  }, []);
+  return pulse;
+}
+
 /** Placeholder block that pulses on the native thread while content loads. */
 export function Skeleton({ width, height, rounded = radius.sm, style }: { width: ViewStyle['width']; height: number; rounded?: number; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
-  const opacity = useRef(new Animated.Value(0.4)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.9, duration: 800, easing: PULSE, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.4, duration: 800, easing: PULSE, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [opacity]);
+  const opacity = usePulse();
   return <Animated.View style={[{ width, height, borderRadius: rounded, backgroundColor: colors.surface, opacity }, style]} />;
 }
 
-export function ChatListSkeleton({ rows = 7 }: { rows?: number }) {
+export function ChatListSkeleton({ rows = 7, label = 'Loading chats' }: { rows?: number; label?: string }) {
   return (
-    <View accessibilityLabel="Loading chats" style={{ paddingTop: spacing.sm }}>
+    <View accessibilityLabel={label} style={{ paddingTop: spacing.sm }}>
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
           <Skeleton width={52} height={52} rounded={26} />
@@ -126,6 +142,17 @@ export function ChatListSkeleton({ rows = 7 }: { rows?: number }) {
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Placeholder for a profile or detail header: big avatar, name, one line. */
+export function ProfileSkeleton() {
+  return (
+    <View accessibilityLabel="Loading profile" style={{ alignItems: 'center', paddingTop: spacing.xxl, gap: spacing.md }}>
+      <Skeleton width={104} height={104} rounded={52} />
+      <Skeleton width={160} height={20} />
+      <Skeleton width={110} height={14} />
     </View>
   );
 }

@@ -187,6 +187,17 @@ export const SocketEvents = {
   ConversationRemoved: 'conversation:removed',
   TypingUpdate: 'typing:update',
   ChannelPost: 'channel:post',
+  // voice calls: client -> server
+  CallInvite: 'call:invite',
+  CallAccept: 'call:accept',
+  CallReject: 'call:reject',
+  CallEnd: 'call:end',
+  // voice calls: both directions (relayed WebRTC offer/answer/ICE)
+  CallSignal: 'call:signal',
+  // voice calls: server -> client
+  CallIncoming: 'call:incoming',
+  CallAccepted: 'call:accepted',
+  CallEnded: 'call:ended',
 } as const;
 
 export interface SendMessagePayload {
@@ -252,3 +263,40 @@ export interface ChannelDTO {
   unreadCount: number;
   lastPost: ChannelPostDTO | null;
 }
+
+// ---- voice calls ----------------------------------------------------------------
+
+export type CallEndReason = 'hangup' | 'rejected' | 'missed' | 'busy' | 'unavailable' | 'failed';
+
+export interface CallIncomingPayload {
+  callId: string;
+  caller: UserDTO;
+}
+
+export interface CallEndedPayload {
+  callId: string;
+  reason: CallEndReason;
+}
+
+/** WebRTC session description or ICE candidate, relayed untouched between the two phones. */
+export interface CallSignalPayload {
+  callId: string;
+  data: unknown;
+}
+
+export interface IceServerDTO {
+  urls: string[];
+  username?: string;
+  credential?: string;
+}
+
+// ---- end-to-end encryption ------------------------------------------------------
+
+/**
+ * Encrypted direct-message bodies look like `e2ee1.<sender key>.<recipient key>.<nonce+ciphertext>`.
+ * The server only stores them; it never has the keys to read them.
+ */
+export const E2EE_PREFIX = 'e2ee1.';
+/** Ciphertext is larger than the text it hides (base64 plus two public keys). */
+export const MAX_ENCRYPTED_MESSAGE_LENGTH = 24000;
+export const isEncryptedBody = (body: string | null | undefined): boolean => !!body && body.startsWith(E2EE_PREFIX);

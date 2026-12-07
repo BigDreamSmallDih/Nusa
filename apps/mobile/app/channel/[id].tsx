@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { CHANNEL_POST_MAX, type ChannelPostDTO } from '@nusa/shared';
 import { ChannelAvatar } from '../../src/components/ChannelAvatar';
-import { Glass } from '../../src/components/glass';
+import { ChatListSkeleton, Glass } from '../../src/components/glass';
 import { FadeIn } from '../../src/components/motion';
 import { AppText, Button, EmptyState, Screen } from '../../src/components/ui';
 import { VerifiedName } from '../../src/components/VerifiedBadge';
@@ -65,7 +65,7 @@ export default function ChannelScreen() {
       />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {posts.isLoading || channel.isLoading ? (
-          <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.xl }} />
+          <ChatListSkeleton rows={3} label="Loading posts" />
         ) : (
           <FlatList
             inverted

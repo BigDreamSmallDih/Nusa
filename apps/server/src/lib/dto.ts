@@ -1,5 +1,6 @@
 import type { Attachment, Message, Prisma, User } from '@prisma/client';
 import {
+  isEncryptedBody,
   isImageMime,
   REPLY_PREVIEW_LENGTH,
   ACTIVITY_TTL_HOURS,
@@ -112,7 +113,8 @@ export type MessageWithRelations = Prisma.MessageGetPayload<{ include: typeof me
 
 function toReplyPreview(r: MessageWithRelations['replyTo']): ReplyPreviewDTO | null {
   if (!r) return null;
-  const body = r.body ? (r.body.length > REPLY_PREVIEW_LENGTH ? `${r.body.slice(0, REPLY_PREVIEW_LENGTH)}…` : r.body) : null;
+  // Ciphertext is passed through whole: only the phones can read it, and a cut-off envelope would be useless.
+  const body = r.body ? (isEncryptedBody(r.body) || r.body.length <= REPLY_PREVIEW_LENGTH ? r.body : `${r.body.slice(0, REPLY_PREVIEW_LENGTH)}…`) : null;
   const first = r.attachments[0];
   return {
     id: r.id,

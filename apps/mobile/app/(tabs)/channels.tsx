@@ -3,8 +3,8 @@ import { Stack, useRouter } from 'expo-router';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import type { ChannelDTO } from '@nusa/shared';
 import { ChannelAvatar } from '../../src/components/ChannelAvatar';
-import { useTabInset } from '../../src/components/glass';
-import { FadeIn, PressableScale, staggerDelay } from '../../src/components/motion';
+import { ChatListSkeleton, useTabInset } from '../../src/components/glass';
+import { FadeIn, PressableScale, staggerDelay, staggers } from '../../src/components/motion';
 import { AppText, Button, EmptyState, Screen, SectionHeader } from '../../src/components/ui';
 import { VerifiedName } from '../../src/components/VerifiedBadge';
 import { useAuth } from '../../src/features/auth/AuthContext';
@@ -93,12 +93,14 @@ export default function ChannelsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
         contentContainerStyle={{ paddingBottom: inset, flexGrow: 1 }}
         renderItem={({ item, index }) => (
-          <FadeIn delay={staggerDelay(index)} distance={8}>
+          <FadeIn delay={staggerDelay(index)} animate={staggers(index)} distance={8}>
             <ChannelRow channel={item} onPress={() => router.push(`/channel/${item.id}`)} />
           </FadeIn>
         )}
         ListEmptyComponent={
-          followed.isLoading ? null : (
+          followed.isLoading ? (
+            <ChatListSkeleton rows={4} label="Loading channels" />
+          ) : (
             <EmptyState icon="megaphone-outline" title="No channels yet" message="Follow a channel to get news and updates here." />
           )
         }

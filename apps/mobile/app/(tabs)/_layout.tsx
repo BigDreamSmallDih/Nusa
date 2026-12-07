@@ -33,6 +33,7 @@ export default function TabsLayout() {
         headerTitleStyle: { fontWeight: '700', fontSize: 28, letterSpacing: -0.4, color: colors.text },
         headerTitleAlign: 'left',
         sceneStyle: { backgroundColor: 'transparent' },
+        animation: 'fade',
       }}
     >
       <Tabs.Screen

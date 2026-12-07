@@ -5,17 +5,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import {
   SocketEvents,
-  type ConversationDTO,
   type ConversationEventPayload,
   type MessageDTO,
   type TypingUpdatePayload,
 } from '@nusa/shared';
-import { api } from '../../services/api';
 import { connectSocket, disconnectSocket } from '../../services/socket';
 import { useAuth } from '../auth/AuthContext';
 import { channelKeys } from '../channels/hooks';
 import { upsertMessage, type MessagesData } from './cache';
-import { keys } from './hooks';
+import { decryptMessage } from '../e2ee/keys';
+import { fetchConversations, keys } from './hooks';
 
 interface RealtimeValue {
   /** User ids currently typing in a conversation. */
@@ -37,12 +36,12 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status !== 'ready') return;
     // Start loading the chat list right away so it is usually ready before the first screen paints.
-    void qc.prefetchQuery({ queryKey: keys.conversations, queryFn: () => api<ConversationDTO[]>('/conversations') });
+    void qc.prefetchQuery({ queryKey: keys.conversations, queryFn: fetchConversations });
     const socket = connectSocket();
 
     const onMessage = (m: MessageDTO) => {
       // Only extend histories that are already loaded; others fetch fresh when opened.
-      qc.setQueryData<MessagesData | undefined>(keys.messages(m.conversationId), (d) => (d ? upsertMessage(d, m) : d));
+      qc.setQueryData<MessagesData | undefined>(keys.messages(m.conversationId), (d) => (d ? upsertMessage(d, decryptMessage(m)) : d));
       void qc.invalidateQueries({ queryKey: keys.conversations });
     };
     const onReceipt = (p: { conversationId: string }) => {

@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { MAX_ATTACHMENTS_PER_MESSAGE, MAX_MESSAGE_LENGTH, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX } from '@nusa/shared';
+import { MAX_ATTACHMENTS_PER_MESSAGE, MAX_ENCRYPTED_MESSAGE_LENGTH, PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX } from '@nusa/shared';
 
 export const sendBodySchema = z.object({
-  body: z.string().max(MAX_MESSAGE_LENGTH).nullish(),
+  // Encrypted bodies are longer than the text they hide; the exact per-kind limit is enforced in sendMessage.
+  body: z.string().max(MAX_ENCRYPTED_MESSAGE_LENGTH).nullish(),
   clientId: z
     .string()
     .min(8)

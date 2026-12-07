@@ -12,6 +12,7 @@
     "build:apk": "eas build --platform android --profile preview"
   },
   "dependencies": {
+    "@config-plugins/react-native-webrtc": "13.0.0",
     "@expo/vector-icons": "^15.0.2",
     "@nusa/shared": "*",
     "@tanstack/react-query": "^5.62.0",
@@ -40,7 +41,9 @@
     "react-native": "0.81.5",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.16.0",
-    "socket.io-client": "^4.8.1"
+    "react-native-webrtc": "124.0.6",
+    "socket.io-client": "^4.8.1",
+    "tweetnacl": "1.0.3"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",

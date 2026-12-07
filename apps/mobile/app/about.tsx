@@ -65,7 +65,7 @@ export default function AboutScreen() {
 
         <FadeIn delay={230}>
           <AppText variant="caption" muted style={{ textAlign: 'center', marginTop: spacing.xl, color: colors.textMuted }}>
-            Messages are encrypted in transit (HTTPS/TLS) but are not end-to-end encrypted.
+            One-to-one text messages are end-to-end encrypted. Groups, channels, photos and files are encrypted in transit (HTTPS/TLS) only.
           </AppText>
         </FadeIn>
       </ScrollView>
