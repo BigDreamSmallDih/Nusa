@@ -38,6 +38,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     });
     return;
   }
+  if (process.env.VITEST) console.error('DEBUG unhandled', err);
   (req.log ?? logger).error({ err }, 'unhandled error');
   res.status(500).json({ error: { code: 'internal_error', message: 'Something went wrong' } });
 };

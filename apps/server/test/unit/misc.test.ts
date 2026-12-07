@@ -36,7 +36,8 @@ describe('isReservedUsername', () => {
 
 describe('message payload validation', () => {
   it('rejects overlong bodies and bad client ids', () => {
-    expect(sendBodySchema.safeParse({ body: 'x'.repeat(4001) }).success).toBe(false);
+    // Plain text is capped at 4000 in sendMessage; the schema itself allows room for longer encrypted envelopes.
+    expect(sendBodySchema.safeParse({ body: 'x'.repeat(24001) }).success).toBe(false);
     expect(sendBodySchema.safeParse({ body: 'hi', clientId: 'bad id!' }).success).toBe(false);
     expect(sendBodySchema.safeParse({ body: 'hi', clientId: 'abcdefgh12' }).success).toBe(true);
   });

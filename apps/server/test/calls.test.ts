@@ -114,6 +114,8 @@ describe.skipIf(!hasDb)('voice call signaling and encrypted messages (needs TEST
 
     const invite = await emitWithAck(a, SocketEvents.CallInvite, { userId: bob.id });
     expect(invite.ok).toBe(true);
+    // The push is sent in the background after the invite is acknowledged.
+    for (let i = 0; i < 40 && pushes.length === 0; i++) await new Promise((r) => setTimeout(r, 50));
     expect(pushes).toHaveLength(1);
     expect(pushes[0]).toMatchObject({ title: 'Incoming call', data: { type: 'call' } });
 
