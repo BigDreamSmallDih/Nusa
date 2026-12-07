@@ -132,7 +132,7 @@ function MessageBubbleBase({
           </View>
         ) : null}
         {message.replyTo ? (
-          <View style={[styles.quote, { backgroundColor: mine ? 'rgba(255,255,255,0.14)' : colors.surface, borderLeftColor: colors.accent }]}>
+          <View style={[styles.quote, { backgroundColor: mine ? colors.bubbleMineSubtle : colors.surface, borderLeftColor: colors.accent }]}>
             <AppText variant="caption" numberOfLines={1} style={{ color: colors.accent, fontWeight: '700' }}>
               {replyAuthor ?? 'Message'}
             </AppText>

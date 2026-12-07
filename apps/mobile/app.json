@@ -1,27 +1,38 @@
-
 {
   "expo": {
     "name": "NUSA",
     "slug": "nusa",
-    "scheme": ["nusa", "com.nusa.messenger"],
+    "scheme": [
+      "nusa",
+      "com.nusa.messenger"
+    ],
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#00047D",
+    "backgroundColor": "#18181B",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#00047D"
+      "backgroundColor": "#18181B"
     },
     "android": {
       "package": "com.nusa.messenger",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#00047D"
+        "backgroundColor": "#18181B"
       },
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.CAMERA",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.WAKE_LOCK"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -30,13 +41,19 @@
       [
         "expo-notifications",
         {
-          "color": "#00047D"
+          "color": "#18181B"
         }
       ],
       [
         "expo-image-picker",
         {
           "photosPermission": "NUSA needs access to your photos to send images and set your profile picture."
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "microphonePermission": "NUSA uses the microphone for voice calls."
         }
       ]
     ],

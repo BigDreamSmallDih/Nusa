@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client';
 import {
+  isEncryptedBody,
+  MAX_ENCRYPTED_MESSAGE_LENGTH,
   MAX_MESSAGE_LENGTH,
   SocketEvents,
   type MessageDTO,
@@ -80,7 +82,7 @@ export async function sendMessage(input: SendInput): Promise<MessageDTO> {
   const body = input.body?.trim() ? input.body.trim() : null;
   const attachmentIds = [...new Set(input.attachmentIds ?? [])];
   if (!body && attachmentIds.length === 0) throw badRequest('Message is empty');
-  if (body && body.length > MAX_MESSAGE_LENGTH) throw badRequest('Message is too long');
+  if (body && body.length > (isEncryptedBody(body) ? MAX_ENCRYPTED_MESSAGE_LENGTH : MAX_MESSAGE_LENGTH)) throw badRequest('Message is too long');
   const clientId = input.clientId ?? null;
 
   const existingByClientId = async () => {

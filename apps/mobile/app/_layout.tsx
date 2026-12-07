@@ -10,6 +10,7 @@ import { AppText, Button } from '../src/components/ui';
 import { API_URL_MISSING } from '../src/config';
 import { installCrashLog, takeLastCrash } from '../src/services/crashLog';
 import { AuthProvider, useAuth } from '../src/features/auth/AuthContext';
+import { CallProvider } from '../src/features/calls/CallProvider';
 import { RealtimeProvider } from '../src/features/chats/RealtimeProvider';
 import { ThemeProvider, spacing, useTheme } from '../src/theme';
 
@@ -19,7 +20,7 @@ installCrashLog();
 /** Rendered by expo-router when a screen throws, instead of closing the app. Providers are gone here, so no theme. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
-    <View style={{ flex: 1, backgroundColor: '#00047D', padding: 24, justifyContent: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: '#18181B', padding: 24, justifyContent: 'center' }}>
       <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', marginBottom: 8 }}>NUSA hit a problem</Text>
       <ScrollView style={{ maxHeight: 260, marginBottom: 16 }}>
         <Text selectable style={{ color: 'rgba(255,255,255,0.8)' }}>
@@ -97,10 +98,15 @@ function Gate() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="oauthredirect" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="chat/[id]" options={{ title: '' }} />
-        <Stack.Screen name="chat/new-group" options={{ title: 'New group' }} />
+        <Stack.Screen name="chat/new-group" options={{ title: 'New group', animation: 'fade_from_bottom' }} />
         <Stack.Screen name="chat/info/[id]" options={{ title: 'Group info' }} />
-        <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
+        <Stack.Screen name="edit-profile" options={{ title: 'Edit profile', animation: 'fade_from_bottom' }} />
         <Stack.Screen name="about" options={{ title: 'About NUSA' }} />
+        <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
+        <Stack.Screen name="activity" options={{ title: 'Activity' }} />
+        <Stack.Screen name="channel/[id]" options={{ title: '' }} />
+        <Stack.Screen name="channel/new" options={{ title: 'New channel', animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="user/[id]" options={{ title: '' }} />
         <Stack.Screen name="legal/privacy" options={{ title: 'Privacy Policy' }} />
         <Stack.Screen name="legal/terms" options={{ title: 'Terms of Service' }} />
       </Stack>
@@ -121,8 +127,10 @@ export default function RootLayout() {
         <ThemeProvider>
           <AuthProvider>
             <RealtimeProvider>
-              <GlassBackground />
-              <Gate />
+              <CallProvider>
+                <GlassBackground />
+                <Gate />
+              </CallProvider>
             </RealtimeProvider>
           </AuthProvider>
         </ThemeProvider>

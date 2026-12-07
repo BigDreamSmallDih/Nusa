@@ -6,7 +6,7 @@ import { useTheme } from '../theme';
 /** Delivery indicator for messages sent by the current user. */
 export function MessageStatusIcon({ status, size = 14, onMine }: { status: LocalStatus; size?: number; onMine?: boolean }) {
   const { colors } = useTheme();
-  const muted = onMine ? 'rgba(255,255,255,0.7)' : colors.textMuted;
+  const muted = onMine ? colors.bubbleMineMuted : colors.textMuted;
   switch (status) {
     case 'sending':
       return <ActivityIndicator size="small" color={muted} style={{ transform: [{ scale: 0.6 }] }} />;
@@ -17,6 +17,6 @@ export function MessageStatusIcon({ status, size = 14, onMine }: { status: Local
     case 'delivered':
       return <Ionicons name="checkmark-done" size={size} color={muted} />;
     case 'read':
-      return <Ionicons name="checkmark-done" size={size} color={onMine ? '#9CC0FF' : colors.tick} />;
+      return <Ionicons name="checkmark-done" size={size} color={onMine ? colors.bubbleMineTick : colors.tick} />;
   }
 }

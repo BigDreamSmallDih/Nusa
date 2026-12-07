@@ -97,9 +97,10 @@ function DevLogin() {
 
 /** Logo and tagline. Static, so it is memoised and never re-renders while the user types or signs in. */
 const Hero = memo(function Hero() {
+  const { colors } = useTheme();
   return (
     <View style={{ alignItems: 'center', marginBottom: spacing.xxl * 1.5 }}>
-      <Image source={LOGO} style={{ width: 240, height: 80 }} resizeMode="contain" accessibilityLabel="NUSA" />
+      <Image source={LOGO} style={{ width: 240, height: 80, tintColor: colors.text }} resizeMode="contain" accessibilityLabel="NUSA" />
       <AppText muted style={{ marginTop: spacing.md, letterSpacing: 0.4 }}>
         {APP_TAGLINE}
       </AppText>
@@ -148,7 +149,7 @@ export default function LoginScreen() {
               <AppText variant="caption" onPress={() => router.push('/legal/privacy')} style={{ color: colors.accent, textDecorationLine: 'underline' }}>
                 Privacy Policy
               </AppText>
-              . Messages are protected in transit with TLS; they are not end-to-end encrypted.
+              . Text messages in one-to-one chats are end-to-end encrypted; groups, channels and files are protected in transit only.
             </AppText>
 
             {DEV_LOGIN_ENABLED ? <DevLogin /> : null}

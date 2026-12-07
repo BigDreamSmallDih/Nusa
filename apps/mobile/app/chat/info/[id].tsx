@@ -111,6 +111,7 @@ export default function GroupInfoScreen() {
         renderItem={({ item }) => (
           <UserRow
             user={item.user}
+            onPress={item.user.id === user.id ? undefined : () => router.push(`/user/${item.user.id}`)}
             subtitle={item.user.id === user.id ? 'You' : item.role === 'MEMBER' ? `@${item.user.username}` : `${item.role.toLowerCase()} · @${item.user.username}`}
             right={
               canRemove(item) ? (

@@ -10,18 +10,21 @@ export interface Colors {
   /** Stronger panel fill for sheets and the tab bar. */
   surfaceStrong: string;
   border: string;
-  /** Bright 1px edge that gives glass its "lit rim". */
+  /** Bright 1px edge that gives panels their "lit rim". */
   rim: string;
   text: string;
   textMuted: string;
-  /** Fill for primary buttons and the send button. */
+  /** Fill for primary buttons, badges and the send button. */
   primary: string;
   onPrimary: string;
   /** Readable accent for text and icons on the background. */
   accent: string;
-  navy: string;
   bubbleMine: string;
   bubbleMineText: string;
+  /** Secondary text (time) and quoted-reply fill inside my own bubbles. */
+  bubbleMineMuted: string;
+  bubbleMineSubtle: string;
+  bubbleMineTick: string;
   bubbleTheirs: string;
   bubbleTheirsText: string;
   danger: string;
@@ -29,57 +32,60 @@ export interface Colors {
   tick: string;
   /** Three stops of the background gradient, top to bottom. */
   gradient: readonly [string, string, string];
-  glow: string;
 }
 
-/** NUSA brand navy. */
-export const NAVY = '#00047D';
+/** NUSA dark background. */
+export const DARK_BG = '#18181B';
+/** NUSA light background. */
+export const LIGHT_BG = '#F0F8FF';
 
-// Liquid glass on NUSA navy. Dark is the signature look and the default.
+// Monochrome: soft black (#18181B) with white, or alice white (#F0F8FF) with soft black.
 const dark: Colors = {
-  background: NAVY,
-  surface: 'rgba(255,255,255,0.09)',
-  surfaceStrong: 'rgba(8,14,120,0.72)',
-  border: 'rgba(255,255,255,0.14)',
-  rim: 'rgba(255,255,255,0.30)',
-  text: '#F5F7FF',
-  textMuted: 'rgba(214,222,255,0.70)',
-  primary: '#3A55F5',
-  onPrimary: '#FFFFFF',
-  accent: '#9DB1FF',
-  navy: NAVY,
-  bubbleMine: '#2E48F0',
-  bubbleMineText: '#FFFFFF',
-  bubbleTheirs: 'rgba(255,255,255,0.13)',
-  bubbleTheirsText: '#F5F7FF',
-  danger: '#FF7A8E',
-  success: '#4FD6A0',
-  tick: '#A9BDFF',
-  gradient: ['#00047D', '#02045E', '#000232'],
-  glow: '#4B63FF',
+  background: DARK_BG,
+  surface: 'rgba(255,255,255,0.06)',
+  surfaceStrong: 'rgba(39,39,42,0.94)',
+  border: 'rgba(255,255,255,0.10)',
+  rim: 'rgba(255,255,255,0.18)',
+  text: '#FAFAFA',
+  textMuted: '#A1A1AA',
+  primary: '#F4F4F5',
+  onPrimary: DARK_BG,
+  accent: '#E4E4E7',
+  bubbleMine: '#F4F4F5',
+  bubbleMineText: DARK_BG,
+  bubbleMineMuted: 'rgba(24,24,27,0.55)',
+  bubbleMineSubtle: 'rgba(24,24,27,0.08)',
+  bubbleMineTick: '#0284C7',
+  bubbleTheirs: '#27272A',
+  bubbleTheirsText: '#FAFAFA',
+  danger: '#FF6B7A',
+  success: '#4ADE80',
+  tick: '#38BDF8',
+  gradient: ['#1E1E22', DARK_BG, DARK_BG],
 };
 
 const light: Colors = {
-  background: '#EEF1FF',
-  surface: 'rgba(255,255,255,0.66)',
-  surfaceStrong: 'rgba(255,255,255,0.82)',
-  border: 'rgba(0,4,125,0.12)',
-  rim: 'rgba(255,255,255,0.95)',
-  text: '#0A0E5A',
-  textMuted: '#4A5088',
-  primary: NAVY,
-  onPrimary: '#FFFFFF',
-  accent: '#1F30D8',
-  navy: NAVY,
-  bubbleMine: NAVY,
-  bubbleMineText: '#FFFFFF',
-  bubbleTheirs: 'rgba(255,255,255,0.88)',
-  bubbleTheirsText: '#0A0E5A',
+  background: LIGHT_BG,
+  surface: 'rgba(24,24,27,0.05)',
+  surfaceStrong: 'rgba(255,255,255,0.94)',
+  border: 'rgba(24,24,27,0.10)',
+  rim: 'rgba(255,255,255,0.9)',
+  text: DARK_BG,
+  textMuted: '#52525B',
+  primary: DARK_BG,
+  onPrimary: LIGHT_BG,
+  accent: '#27272A',
+  bubbleMine: DARK_BG,
+  bubbleMineText: LIGHT_BG,
+  bubbleMineMuted: 'rgba(240,248,255,0.65)',
+  bubbleMineSubtle: 'rgba(240,248,255,0.14)',
+  bubbleMineTick: '#7DD3FC',
+  bubbleTheirs: '#FFFFFF',
+  bubbleTheirsText: DARK_BG,
   danger: '#D6334A',
-  success: '#12805A',
-  tick: '#1F30D8',
-  gradient: ['#F4F6FF', '#E3E8FF', '#D2DAFF'],
-  glow: '#8FA2FF',
+  success: '#15803D',
+  tick: '#0284C7',
+  gradient: [LIGHT_BG, LIGHT_BG, '#E6F1FB'],
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

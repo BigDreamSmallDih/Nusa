@@ -13,18 +13,22 @@ export function FadeIn({
   delay = 0,
   distance = 10,
   duration = 280,
+  animate = true,
   style,
 }: {
   children: ReactNode;
   delay?: number;
   distance?: number;
   duration?: number;
+  /** False renders the content as-is. Lists pass it for rows past the first screen, which would otherwise replay the entrance every time they scroll back into view. */
+  animate?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { effects } = useTheme();
-  const progress = useRef(new Animated.Value(effects ? 0 : 1)).current;
+  const active = effects && animate;
+  const progress = useRef(new Animated.Value(active ? 0 : 1)).current;
   useEffect(() => {
-    if (!effects) return;
+    if (!active) return;
     const anim = Animated.timing(progress, {
       toValue: 1,
       duration,
@@ -34,7 +38,7 @@ export function FadeIn({
     });
     anim.start();
     return () => anim.stop();
-  }, [progress, delay, duration, effects]);
+  }, [progress, delay, duration, active]);
   return (
     <Animated.View
       style={[
@@ -82,3 +86,5 @@ export function PressableScale({
 
 /** Stagger helper: the first rows of a list cascade in smoothly, later ones appear instantly. */
 export const staggerDelay = (index: number) => (index < 6 ? index * 30 : 0);
+/** Only the first screenful of a list animates in. */
+export const staggers = (index: number) => index < 8;

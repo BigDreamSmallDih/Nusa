@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, spacing, useTheme } from '../theme';
 import { impact } from '../utils/haptics';
@@ -10,35 +10,15 @@ import { AppText } from './ui';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Soft radial glow built from stacked translucent circles (no SVG, no blur pass, drawn once). */
-function Glow({ color, size, strength, style }: { color: string; size: number; strength: number; style: ViewStyle }) {
-  return (
-    <View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
-      {Array.from({ length: 8 }, (_, i) => {
-        const s = size * (1 - i * 0.11);
-        return <View key={i} style={{ position: 'absolute', width: s, height: s, borderRadius: s / 2, backgroundColor: color, opacity: strength }} />;
-      })}
-    </View>
-  );
-}
-
 /**
- * The single full-screen backdrop for the whole app: navy gradient plus two glows.
- * It is mounted once in the root layout, so screens stay transparent and cheap to render.
+ * The single full-screen backdrop for the whole app. It is mounted once in the root layout,
+ * so screens stay transparent and cheap to render. One flat gradient, no extra layers.
  */
 export const GlassBackground = memo(function GlassBackground() {
-  const { colors, isDark, effects } = useTheme();
-  const { width } = useWindowDimensions();
-  const strength = isDark ? 0.05 : 0.07;
+  const { colors, effects } = useTheme();
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
-      <LinearGradient colors={colors.gradient} style={StyleSheet.absoluteFill} />
-      {effects ? (
-        <>
-          <Glow color={colors.glow} size={width * 1.2} strength={strength} style={{ top: -width * 0.45, right: -width * 0.45 }} />
-          <Glow color={colors.glow} size={width} strength={strength * 0.8} style={{ bottom: -width * 0.3, left: -width * 0.5 }} />
-        </>
-      ) : null}
+      {effects ? <LinearGradient colors={colors.gradient} style={StyleSheet.absoluteFill} /> : null}
     </View>
   );
 });
@@ -70,7 +50,7 @@ export function Glass({ children, style, blur = false, strong = false, intensity
       {effects && blur && Platform.OS === 'ios' ? (
         <BlurView pointerEvents="none" tint={isDark ? 'dark' : 'light'} intensity={intensity} style={StyleSheet.absoluteFill} />
       ) : null}
-      {effects ? (
+      {effects && (blur || strong) ? (
         <LinearGradient
           pointerEvents="none"
           colors={[colors.rim, 'transparent']}
@@ -117,26 +97,42 @@ export function TabBarBackground() {
 
 const PULSE = Easing.inOut(Easing.quad);
 
+// One pulse drives every placeholder on screen, so a list of skeleton rows costs a single animation, not dozens.
+const pulse = new Animated.Value(0.4);
+let pulseUsers = 0;
+let pulseLoop: Animated.CompositeAnimation | null = null;
+
+function usePulse() {
+  useEffect(() => {
+    if (pulseUsers++ === 0) {
+      pulseLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, { toValue: 0.9, duration: 800, easing: PULSE, useNativeDriver: true }),
+          Animated.timing(pulse, { toValue: 0.4, duration: 800, easing: PULSE, useNativeDriver: true }),
+        ]),
+      );
+      pulseLoop.start();
+    }
+    return () => {
+      if (--pulseUsers === 0) {
+        pulseLoop?.stop();
+        pulseLoop = null;
+      }
+    };
+  }, []);
+  return pulse;
+}
+
 /** Placeholder block that pulses on the native thread while content loads. */
 export function Skeleton({ width, height, rounded = radius.sm, style }: { width: ViewStyle['width']; height: number; rounded?: number; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
-  const opacity = useRef(new Animated.Value(0.4)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.9, duration: 800, easing: PULSE, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.4, duration: 800, easing: PULSE, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [opacity]);
+  const opacity = usePulse();
   return <Animated.View style={[{ width, height, borderRadius: rounded, backgroundColor: colors.surface, opacity }, style]} />;
 }
 
-export function ChatListSkeleton({ rows = 7 }: { rows?: number }) {
+export function ChatListSkeleton({ rows = 7, label = 'Loading chats' }: { rows?: number; label?: string }) {
   return (
-    <View accessibilityLabel="Loading chats" style={{ paddingTop: spacing.sm }}>
+    <View accessibilityLabel={label} style={{ paddingTop: spacing.sm }}>
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>
           <Skeleton width={52} height={52} rounded={26} />
@@ -146,6 +142,17 @@ export function ChatListSkeleton({ rows = 7 }: { rows?: number }) {
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Placeholder for a profile or detail header: big avatar, name, one line. */
+export function ProfileSkeleton() {
+  return (
+    <View accessibilityLabel="Loading profile" style={{ alignItems: 'center', paddingTop: spacing.xxl, gap: spacing.md }}>
+      <Skeleton width={104} height={104} rounded={52} />
+      <Skeleton width={160} height={20} />
+      <Skeleton width={110} height={14} />
     </View>
   );
 }
@@ -204,7 +211,7 @@ export function GlassSheet({ visible, title, actions, onClose }: { visible: bool
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,1,30,0.55)' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheetWrap: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: spacing.md },
   sheetRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md + 2 },
 });

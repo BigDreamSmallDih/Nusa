@@ -37,6 +37,15 @@ model User {
   showReadReceipts   Boolean  @default(true)
   /// Official account (blue check). Set by the server for emails listed in OFFICIAL_EMAILS.
   verified           Boolean  @default(false)
+  /// When false the user cannot be found by name or username search (one-time codes still work).
+  discoverable       Boolean  @default(true)
+  /// When false the user's activity is never shown to others.
+  showActivity       Boolean  @default(true)
+  activityType       String?
+  activityText       String?
+  activityAt         DateTime?
+  /// Base64 X25519 public key used for end-to-end encrypted direct messages.
+  e2eePublicKey      String?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -45,6 +54,67 @@ model User {
   attachments   Attachment[]
   deviceTokens  DeviceToken[]
   refreshTokens RefreshToken[]
+  findCodes     FindCode[]
+  channelsOwned Channel[]
+  follows       ChannelFollow[]
+  channelPosts  ChannelPost[]
+}
+
+/// One-time code ("N-xxxxx") that lets someone find a user who is not discoverable by search.
+model FindCode {
+  id        String    @id @default(cuid())
+  userId    String
+  code      String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// A broadcast channel: followers read posts, only admins post.
+model Channel {
+  id          String   @id @default(cuid())
+  handle      String   @unique
+  name        String
+  description String   @default("")
+  verified    Boolean  @default(false)
+  /// The NUSA channel every new account follows automatically.
+  official    Boolean  @default(false)
+  ownerId     String?
+  createdAt   DateTime @default(now())
+
+  owner   User?           @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  follows ChannelFollow[]
+  posts   ChannelPost[]
+}
+
+model ChannelFollow {
+  channelId  String
+  userId     String
+  lastReadAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, userId])
+  @@index([userId])
+}
+
+model ChannelPost {
+  id        String   @id @default(cuid())
+  channelId String
+  authorId  String?
+  body      String
+  createdAt DateTime @default(now())
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author  User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([channelId, createdAt, id])
 }
 
 model RefreshToken {

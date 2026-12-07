@@ -12,6 +12,10 @@ const schema = z
     GOOGLE_CLIENT_IDS: z.string().default(''),
     /** Comma-separated Google account emails that get the blue check and may use reserved usernames. */
     OFFICIAL_EMAILS: z.string().default(''),
+    /** Optional TURN relay for calls that cannot connect directly (comma-separated turn:/turns: URLs). */
+    TURN_URLS: z.string().default(''),
+    TURN_USERNAME: z.string().default(''),
+    TURN_CREDENTIAL: z.string().default(''),
     ALLOW_DEV_LOGIN: z.enum(['true', 'false']).default('false'),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     STORAGE_DRIVER: z.enum(['local']).default('local'),
@@ -44,6 +48,9 @@ export const config = {
   isProd: env.NODE_ENV === 'production',
   isTest: env.NODE_ENV === 'test',
   allowDevLogin: env.ALLOW_DEV_LOGIN === 'true' && env.NODE_ENV !== 'production',
+  turnUrls: env.TURN_URLS.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
   googleClientIds: env.GOOGLE_CLIENT_IDS.split(',')
     .map((s) => s.trim())
     .filter(Boolean),

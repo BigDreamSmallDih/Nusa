@@ -23,7 +23,7 @@ export function Avatar({ name, url, size = 48 }: { name: string; url?: string | 
   }
   return (
     <View style={[base, { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: size * 0.36 }}>{initials(name)}</Text>
+      <Text style={{ color: colors.onPrimary, fontWeight: '600', fontSize: size * 0.36 }}>{initials(name)}</Text>
     </View>
   );
 }

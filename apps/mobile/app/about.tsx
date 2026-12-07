@@ -30,7 +30,7 @@ export default function AboutScreen() {
     <Screen edges={['bottom']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxl }}>
         <FadeIn style={{ alignItems: 'center', marginVertical: spacing.xl }}>
-          <Image source={LOGO} style={{ width: 200, height: 66 }} resizeMode="contain" accessibilityLabel="NUSA" />
+          <Image source={LOGO} style={{ width: 200, height: 66, tintColor: colors.text }} resizeMode="contain" accessibilityLabel="NUSA" />
           <AppText muted style={{ marginTop: spacing.md }}>
             {APP_TAGLINE}
           </AppText>
@@ -65,7 +65,7 @@ export default function AboutScreen() {
 
         <FadeIn delay={230}>
           <AppText variant="caption" muted style={{ textAlign: 'center', marginTop: spacing.xl, color: colors.textMuted }}>
-            Messages are encrypted in transit (HTTPS/TLS) but are not end-to-end encrypted.
+            One-to-one text messages are end-to-end encrypted. Groups, channels, photos and files are encrypted in transit (HTTPS/TLS) only.
           </AppText>
         </FadeIn>
       </ScrollView>

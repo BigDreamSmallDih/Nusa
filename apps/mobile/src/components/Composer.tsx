@@ -185,7 +185,7 @@ export function Composer({
             accessibilityRole="button"
             accessibilityLabel="Send message"
           >
-            <Ionicons name="arrow-up" size={20} color="#FFFFFF" />
+            <Ionicons name="arrow-up" size={20} color={canSend ? colors.onPrimary : colors.textMuted} />
           </Pressable>
         </Animated.View>
       </View>

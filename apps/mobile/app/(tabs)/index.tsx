@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
 import type { ConversationDTO } from '@nusa/shared';
-import { FadeIn, staggerDelay } from '../../src/components/motion';
+import { FadeIn, staggerDelay, staggers } from '../../src/components/motion';
 import { ChatListItem } from '../../src/components/ChatListItem';
 import { ChatListSkeleton, GlassSheet, useTabInset, type SheetAction } from '../../src/components/glass';
 import { AppText, Button, EmptyState, Screen } from '../../src/components/ui';
@@ -117,7 +117,7 @@ export default function ChatsScreen() {
             ) : null
           }
           renderItem={({ item, index }) => (
-            <FadeIn delay={staggerDelay(index)} distance={8}>
+            <FadeIn delay={staggerDelay(index)} animate={staggers(index)} distance={8}>
               <ChatListItem
                 conversation={item}
                 myId={myId}

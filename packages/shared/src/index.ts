@@ -57,12 +57,48 @@ export interface MeDTO extends UserDTO {
   email: string;
   needsProfile: boolean;
   settings: UserSettings;
+  activity: ActivityDTO | null;
 }
 
 export interface UserSettings {
   notifyMessages: boolean;
   notifyPreview: boolean;
   showReadReceipts: boolean;
+  /** When false, other people cannot find this account by name or username (one-time codes still work). */
+  discoverable: boolean;
+  /** When false, this account's activity is never shown to others. */
+  showActivity: boolean;
+}
+
+// ---- find codes, activity and profiles ----------------------------------------
+
+/** One-time find codes look like "N-SfGoR": a capital N, a dash and five letters or digits. */
+export const FIND_CODE_REGEX = /^[Nn]-[A-Za-z0-9]{5}$/;
+export const FIND_CODE_TTL_MINUTES = 60;
+
+export const ACTIVITY_TYPES = ['PLAYING', 'LISTENING', 'WATCHING', 'WORKING', 'STUDYING', 'CUSTOM'] as const;
+export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+export const ACTIVITY_TEXT_MAX = 60;
+/** An activity disappears on its own this long after it was set. */
+export const ACTIVITY_TTL_HOURS = 12;
+
+export interface ActivityDTO {
+  type: ActivityType;
+  text: string;
+  updatedAt: string;
+}
+
+export interface FindCodeDTO {
+  code: string;
+  expiresAt: string;
+}
+
+export interface ProfileDTO {
+  user: UserDTO;
+  /** Null when the person has no activity, or has hidden it. */
+  activity: ActivityDTO | null;
+  /** Null when presence is not shared (activity hidden). */
+  online: boolean | null;
 }
 
 export interface AttachmentDTO {
@@ -150,6 +186,18 @@ export const SocketEvents = {
   ConversationUpdated: 'conversation:updated',
   ConversationRemoved: 'conversation:removed',
   TypingUpdate: 'typing:update',
+  ChannelPost: 'channel:post',
+  // voice calls: client -> server
+  CallInvite: 'call:invite',
+  CallAccept: 'call:accept',
+  CallReject: 'call:reject',
+  CallEnd: 'call:end',
+  // voice calls: both directions (relayed WebRTC offer/answer/ICE)
+  CallSignal: 'call:signal',
+  // voice calls: server -> client
+  CallIncoming: 'call:incoming',
+  CallAccepted: 'call:accepted',
+  CallEnded: 'call:ended',
 } as const;
 
 export interface SendMessagePayload {
@@ -185,3 +233,70 @@ export interface ConversationEventPayload {
 
 /** Where users reach the NUSA team (shown in Settings, Privacy and Terms). */
 export const SUPPORT_EMAIL = 'nusamessenger@gmail.com';
+
+// ---- channels -----------------------------------------------------------------
+
+export const CHANNEL_NAME_MAX = 60;
+export const CHANNEL_DESCRIPTION_MAX = 300;
+export const CHANNEL_POST_MAX = 2000;
+export const OFFICIAL_CHANNEL_HANDLE = 'nusa';
+
+export interface ChannelPostDTO {
+  id: string;
+  channelId: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface ChannelDTO {
+  id: string;
+  handle: string;
+  name: string;
+  description: string;
+  verified: boolean;
+  /** The NUSA channel; the app shows the NUSA logo as its picture. */
+  official: boolean;
+  followerCount: number;
+  following: boolean;
+  /** True when the signed-in user may publish to this channel. */
+  canPost: boolean;
+  unreadCount: number;
+  lastPost: ChannelPostDTO | null;
+}
+
+// ---- voice calls ----------------------------------------------------------------
+
+export type CallEndReason = 'hangup' | 'rejected' | 'missed' | 'busy' | 'unavailable' | 'failed';
+
+export interface CallIncomingPayload {
+  callId: string;
+  caller: UserDTO;
+}
+
+export interface CallEndedPayload {
+  callId: string;
+  reason: CallEndReason;
+}
+
+/** WebRTC session description or ICE candidate, relayed untouched between the two phones. */
+export interface CallSignalPayload {
+  callId: string;
+  data: unknown;
+}
+
+export interface IceServerDTO {
+  urls: string[];
+  username?: string;
+  credential?: string;
+}
+
+// ---- end-to-end encryption ------------------------------------------------------
+
+/**
+ * Encrypted direct-message bodies look like `e2ee1.<sender key>.<recipient key>.<nonce+ciphertext>`.
+ * The server only stores them; it never has the keys to read them.
+ */
+export const E2EE_PREFIX = 'e2ee1.';
+/** Ciphertext is larger than the text it hides (base64 plus two public keys). */
+export const MAX_ENCRYPTED_MESSAGE_LENGTH = 24000;
+export const isEncryptedBody = (body: string | null | undefined): boolean => !!body && body.startsWith(E2EE_PREFIX);

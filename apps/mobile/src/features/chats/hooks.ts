@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { api } from '../../services/api';
 import { getSocket, markReadViaSocket, sendMessageViaSocket } from '../../services/socket';
 import { makeClientId } from '../../utils/format';
+import { decryptMessage, encryptForPeer } from '../e2ee/keys';
 import { markFailed, markSending, upsertMessage, type LocalMessage, type MessagesData } from './cache';
 
 export const keys = {
@@ -15,8 +16,14 @@ export const keys = {
   search: (q: string) => ['search', q] as const,
 };
 
+/** The chat list with the last message of every encrypted chat already decrypted. */
+export async function fetchConversations(): Promise<ConversationDTO[]> {
+  const list = await api<ConversationDTO[]>('/conversations');
+  return list.map((c) => (c.lastMessage ? { ...c, lastMessage: decryptMessage(c.lastMessage) } : c));
+}
+
 export function useConversations(enabled = true) {
-  return useQuery({ queryKey: keys.conversations, queryFn: () => api<ConversationDTO[]>('/conversations'), enabled });
+  return useQuery({ queryKey: keys.conversations, queryFn: fetchConversations, enabled });
 }
 
 export function useConversation(id: string) {
@@ -27,8 +34,10 @@ export function useMessages(id: string) {
   return useInfiniteQuery<Page<LocalMessage>, Error, MessagesData, readonly string[], string | undefined>({
     queryKey: keys.messages(id),
     initialPageParam: undefined,
-    queryFn: ({ pageParam }) =>
-      api<Page<MessageDTO>>(`/conversations/${id}/messages`, { query: { cursor: pageParam, limit: PAGE_SIZE_DEFAULT } }),
+    queryFn: async ({ pageParam }) => {
+      const page = await api<Page<MessageDTO>>(`/conversations/${id}/messages`, { query: { cursor: pageParam, limit: PAGE_SIZE_DEFAULT } });
+      return { ...page, items: page.items.map(decryptMessage) };
+    },
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: !!id,
   });
@@ -62,20 +71,27 @@ export function useSendMessage(conversationId: string) {
   const run = useCallback(
     async (local: LocalMessage) => {
       try {
+        // In a direct chat the text is encrypted on this phone first; the server only ever sees ciphertext.
+        const conv =
+          qc.getQueryData<ConversationDTO>(keys.conversation(conversationId)) ??
+          qc.getQueryData<ConversationDTO[]>(keys.conversations)?.find((c) => c.id === conversationId);
+        const peerId = conv?.type === 'DIRECT' ? conv.members.find((m) => m.user.id !== user?.id)?.user.id : undefined;
+        let wireBody = local.body;
+        if (peerId && wireBody) wireBody = (await encryptForPeer(peerId, wireBody)) ?? wireBody;
         const confirmed = await deliver({
           conversationId,
-          body: local.body,
+          body: wireBody,
           clientId: local.clientId!,
           attachmentIds: local.attachments.map((a) => a.id),
           replyToId: local.replyTo?.id ?? null,
         });
-        qc.setQueryData<MessagesData>(keys.messages(conversationId), (d) => upsertMessage(d, confirmed));
+        qc.setQueryData<MessagesData>(keys.messages(conversationId), (d) => upsertMessage(d, decryptMessage(confirmed)));
         qc.invalidateQueries({ queryKey: keys.conversations });
       } catch {
         qc.setQueryData<MessagesData>(keys.messages(conversationId), (d) => markFailed(d, local.clientId!));
       }
     },
-    [conversationId, qc],
+    [conversationId, qc, user?.id],
   );
 
   const send = useCallback(
